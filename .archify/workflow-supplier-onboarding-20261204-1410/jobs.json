@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "diagram_type": "dataflow",
+  "meta": {
+    "title": "The 4 jobs a connected supplier runs",
+    "output": ".archify/workflow-supplier-onboarding-20261204-1410/jobs.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "parentHref": "overview.html"
+  },
+  "stages": [
+    { "label": "Supplier" },
+    { "label": "Flxpoint jobs" },
+    { "label": "Coastline" }
+  ],
+  "nodes": [
+    { "id": "source", "type": "cloud", "label": "Supplier source", "sublabel": "Shopify or file folder", "stage": 0, "row": 1 },
+    { "id": "warehouse", "type": "external", "label": "Supplier ships", "sublabel": "their warehouse", "stage": 0, "row": 3 },
+    { "id": "catalog", "type": "backend", "label": "Catalog import", "sublabel": "Get Inventory (Primary)", "stage": 1, "row": 0, "tag": "nightly" },
+    { "id": "stock", "type": "backend", "label": "Price + quantity", "sublabel": "Get Inventory (Secondary)", "stage": 1, "row": 1, "tag": "every 4 hours" },
+    { "id": "ordersjob", "type": "messagebus", "label": "Orders out", "sublabel": "Send Fulfillment Requests", "stage": 1, "row": 2, "tag": "as orders come in" },
+    { "id": "tracking", "type": "messagebus", "label": "Tracking back", "sublabel": "Get Shipments", "stage": 1, "row": 3, "tag": "hourly or instant" },
+    { "id": "listings", "type": "database", "label": "Coastline catalog", "sublabel": "listings, cost, stock", "stage": 2, "row": 0 },
+    { "id": "orders", "type": "database", "label": "Coastline orders", "sublabel": "shopper orders", "stage": 2, "row": 2 },
+    { "id": "shopper", "type": "frontend", "label": "Shopper", "sublabel": "gets tracking email", "stage": 2, "row": 3 }
+  ],
+  "flows": [
+    { "id": "j1", "from": "source", "to": "catalog", "label": "full product data", "variant": "emphasis" },
+    { "id": "j2", "from": "source", "to": "stock", "label": "price + qty", "variant": "emphasis" },
+    { "id": "j3", "from": "catalog", "to": "listings", "label": "new listings" },
+    { "id": "j4", "from": "stock", "to": "listings", "label": "stock updates" },
+    { "id": "j5", "from": "orders", "to": "ordersjob", "label": "new order" },
+    { "id": "j6", "from": "ordersjob", "to": "source", "label": "order to ship", "variant": "emphasis" },
+    { "id": "j7", "from": "warehouse", "to": "tracking", "label": "tracking number" },
+    { "id": "j8", "from": "tracking", "to": "shopper", "label": "shipped", "variant": "emphasis" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Tested before go-live", "items": [ "One test order runs through all 4 jobs", "It's cancelled right after; nothing ships" ] }
+  ]
+}

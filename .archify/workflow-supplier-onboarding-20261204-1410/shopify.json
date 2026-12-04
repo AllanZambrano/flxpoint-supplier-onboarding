@@ -1,0 +1,55 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Shopify path: Saltmarsh Candle Co.",
+    "output": ".archify/workflow-supplier-onboarding-20261204-1410/shopify.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "parentHref": "overview.html",
+    "legend": { "entries": {
+      "frontend": { "label": "Screen the person uses" },
+      "backend": { "label": "Automatic check" },
+      "cloud": { "label": "Shopify" },
+      "external": { "label": "Colleague" }
+    } }
+  },
+  "lanes": [
+    { "id": "jenna", "label": "Jenna (owner)" },
+    { "id": "theo", "label": "Theo (runs the store)", "variant": "exception" },
+    { "id": "shop", "label": "Shopify" },
+    { "id": "app", "label": "Onboarding app" }
+  ],
+  "phases": [
+    { "id": "connect", "label": "Connect the store", "fromCol": 0, "toCol": 2 },
+    { "id": "cost", "label": "Get the real cost", "fromCol": 3, "toCol": 4, "variant": "emphasis" },
+    { "id": "done", "label": "Ready", "fromCol": 5, "toCol": 5 }
+  ],
+  "mainPath": ["choose", "install", "store", "upload", "match", "questions", "ready"],
+  "nodes": [
+    { "id": "choose", "lane": "jenna", "col": 0, "type": "frontend", "label": "\"I sell on Shopify\"", "sublabel": "no FTP, no jargon" },
+    { "id": "install", "lane": "jenna", "col": 1, "type": "frontend", "label": "Install the app", "sublabel": "or send it to Theo" },
+    { "id": "theo", "lane": "theo", "col": 1, "type": "external", "label": "Theo approves", "sublabel": "one-step link" },
+    { "id": "store", "lane": "shop", "col": 2, "type": "cloud", "label": "Store connected", "sublabel": "16 products, stock", "tag": "no key by email", "explanation": "The app connects inside Shopify, so nobody copies an access key into an email, which is what happened in the 17-day thread." },
+    { "id": "upload", "lane": "jenna", "col": 3, "type": "frontend", "label": "Upload price list", "sublabel": "the one she emails stores" },
+    { "id": "match", "lane": "app", "col": 3, "type": "backend", "label": "Match to Shopify", "sublabel": "product + scent + size", "tag": "16 of 16", "explanation": "The price list has no SKUs. Rows are matched to Shopify variants by name, scent and size, even when written as '&', '+' or 'and'. Shopify prices match Suggested Retail, so Wholesale becomes the cost." },
+    { "id": "notes", "lane": "app", "col": 4, "type": "backend", "label": "Read the notes", "sublabel": "dropship, made to order, MAP" },
+    { "id": "questions", "lane": "jenna", "col": 4, "type": "frontend", "label": "Answer 3 questions", "sublabel": "one click each" },
+    { "id": "ready", "lane": "jenna", "col": 5, "type": "frontend", "label": "15 products ready", "sublabel": "custom labels left out" }
+  ],
+  "edges": [
+    { "id": "s1", "from": "choose", "to": "install" },
+    { "id": "s2", "from": "install", "to": "theo", "label": "send a step", "variant": "dashed", "role": "branch" },
+    { "id": "s3", "from": "theo", "to": "store", "label": "approves install" },
+    { "id": "s4", "from": "install", "to": "store", "label": "or does it herself" },
+    { "id": "s5", "from": "store", "to": "upload", "label": "prices are retail", "variant": "emphasis" },
+    { "id": "s6", "from": "upload", "to": "match", "label": "price list" },
+    { "id": "s7", "from": "match", "to": "questions", "label": "costs set", "variant": "emphasis" },
+    { "id": "s8", "from": "match", "to": "notes", "label": "notes in file", "variant": "dashed", "role": "branch" },
+    { "id": "s9", "from": "notes", "to": "questions", "label": "3 questions" },
+    { "id": "s10", "from": "questions", "to": "ready", "variant": "emphasis" }
+  ],
+  "cards": [
+    { "dot": "rose", "title": "Caught from the email thread", "items": [ "Retail prices would have been loaded as cost", "Made-to-order items showed 0 stock", "\"What's MAP?\" answered from her own footer note" ] }
+  ]
+}

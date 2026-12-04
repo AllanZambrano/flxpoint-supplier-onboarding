@@ -1,0 +1,54 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "Files (SFTP) path: Ridgeline Distribution",
+    "output": ".archify/workflow-supplier-onboarding-20261204-1410/files.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "parentHref": "overview.html",
+    "legend": { "entries": {
+      "frontend": { "label": "Screen the person uses" },
+      "backend": { "label": "Automatic check" },
+      "cloud": { "label": "Their server" },
+      "security": { "label": "Blocked until fixed" }
+    } }
+  },
+  "lanes": [
+    { "id": "marcus", "label": "Marcus (sales)" },
+    { "id": "priya", "label": "Priya (IT)", "variant": "exception" },
+    { "id": "server", "label": "Supplier server" },
+    { "id": "app", "label": "Onboarding app" }
+  ],
+  "phases": [
+    { "id": "where", "label": "Where the file lives", "fromCol": 0, "toCol": 2 },
+    { "id": "check", "label": "Check the file", "fromCol": 3, "toCol": 4, "variant": "emphasis" },
+    { "id": "sched", "label": "Schedule", "fromCol": 5, "toCol": 5 }
+  ],
+  "mainPath": ["choose", "handoff", "details", "test", "read", "map", "fixes", "schedule"],
+  "nodes": [
+    { "id": "choose", "lane": "marcus", "col": 0, "type": "frontend", "label": "\"Spreadsheet or file\"", "sublabel": "hosted folder or own server" },
+    { "id": "handoff", "lane": "marcus", "col": 1, "type": "frontend", "label": "Send server step", "sublabel": "to whoever has access" },
+    { "id": "details", "lane": "priya", "col": 1, "type": "external", "label": "Server details", "sublabel": "host, port, user, folder" },
+    { "id": "test", "lane": "server", "col": 2, "type": "cloud", "label": "Test connection", "sublabel": "found inventory file" },
+    { "id": "port", "lane": "priya", "col": 2, "type": "security", "label": "Port 21 refused", "sublabel": "plain FTP, use 22" },
+    { "id": "read", "lane": "marcus", "col": 3, "type": "frontend", "label": "Read the file", "sublabel": "back with Marcus" },
+    { "id": "map", "lane": "app", "col": 3, "type": "backend", "label": "Match columns", "sublabel": "8 of 8 automatic", "tag": "preview" },
+    { "id": "fixes", "lane": "app", "col": 4, "type": "backend", "label": "Fix list", "sublabel": "6 plain-English checks", "explanation": "Text in quantity (50+, In Stock, -3), barcodes Excel shortened, a duplicate SKU, cost above retail, missing MAP and missing cost. Each has a one-click answer, so 20 rows become 17 clean products." },
+    { "id": "schedule", "lane": "marcus", "col": 5, "type": "frontend", "label": "Pick update schedule", "sublabel": "every 4 hours or faster" }
+  ],
+  "edges": [
+    { "id": "f1", "from": "choose", "to": "handoff" },
+    { "id": "f2", "from": "handoff", "to": "details", "label": "one-step link", "variant": "dashed", "role": "branch" },
+    { "id": "f3", "from": "details", "to": "test" },
+    { "id": "f4", "from": "test", "to": "port", "label": "refused", "variant": "security", "role": "error" },
+    { "id": "f5", "from": "test", "to": "read", "label": "connected, hands back", "variant": "emphasis" },
+    { "id": "f6", "from": "read", "to": "map" },
+    { "id": "f7", "from": "map", "to": "fixes", "label": "20 rows" },
+    { "id": "f8", "from": "fixes", "to": "schedule", "label": "17 products", "variant": "emphasis" }
+  ],
+  "cards": [
+    { "dot": "amber", "title": "Wrong credentials, in plain English", "items": [ "Unknown server name", "Port 21 is plain FTP", "Username or password refused" ] },
+    { "dot": "cyan", "title": "No server? No problem", "items": [ "Pick the folder Flxpoint hosts", "Password shown on the page, never emailed" ] }
+  ]
+}

@@ -1,0 +1,21 @@
+Item #,Description,Mfr Part #,Brand,Your Cost,MSRP,MAP,Qty Avail,Status,UPC,Wt (lbs),Image URL,Parent Item,Color,Size,Last Updated
+RD-10020,Insulated Water Bottle,IWB-PARENT,Trailmark,,,,,Active,,,,,,,11/28/2026
+RD-10021,Insulated Water Bottle 24oz,IWB-24-BLK,Trailmark,$8.40,$24.99,$19.99,142,Active,812345670012,0.9,https://img.ridgeline-example.com/RD-10021.jpg,RD-10020,Black,24oz,11/28/2026
+RD-10022,Insulated Water Bottle 24oz,IWB-24-SLV,Trailmark,$8.40,$24.99,$19.99,0,Active,812345670029,0.9,https://img.ridgeline-example.com/RD-10022.jpg,RD-10020,Silver,24oz,11/28/2026
+RD-10023,Insulated Water Bottle 32oz,IWB-32-BLK,Trailmark,$9.10,$29.99,$24.99,50+,Active,8.12346E+11,1.1,https://img.ridgeline-example.com/RD-10023.jpg,RD-10020,Black,32oz,11/28/2026
+RD-10024,Insulated Water Bottle 32oz,IWB-32-SLV,Trailmark,$9.10,$29.99,$24.99,In Stock,Active,8.12346E+11,1.1,https://img.ridgeline-example.com/RD-10024.jpg,RD-10020,Silver,32oz,11/28/2026
+RD-10031,"Camp Chair, Folding w/ Cup Holder  ",CC-FOLD-GRN,Basecamp Co,$14.75,$49.99,N/A,38,Active,812345671019,6.5,https://img.ridgeline-example.com/RD-10031.jpg,,Green,,2026-11-28
+RD-10031,"Camp Chair, Folding w/ Cup Holder",CC-FOLD-GRN,Basecamp Co,$14.75,$49.99,N/A,12,Active,812345671019,6.5,https://img.ridgeline-example.com/RD-10031.jpg,,Green,,2026-11-27
+RD-10032,"Camp Chair, Folding w/ Cup Holder",CC-FOLD-NVY,Basecamp Co,$14.75,$49.99,,-3,Active,812345671026,6.5,https://img.ridgeline-example.com/RD-10032.jpg,,Navy,,11/28/2026
+RD-10040,LED Lantern Rechargeable,LL-RC-400,Lumacraft,$11.20,$34.99,$29.99,,Active,,1.2 lb,https://img.ridgeline-example.com/RD-10040.jpg,,,,11/28/26
+RD-10041,LED Lantern Rechargeable XL,LL-RC-800,Lumacraft,,$54.99,$49.99,22,Active,812345672016,2.0,,,,,11/28/2026
+rd-10045,Headlamp 350 Lumen,HL-350,Lumacraft,$6.95,$19.99,$17.99,300,Active,812345672030,0.3,https://img.ridgeline-example.com/RD-10045.jpg,,,,11/28/2026
+RD-10050,Dry Bag 20L,DB-20-YLW,Basecamp Co,$31.00,$24.99,$22.99,64,Active,812345673013,0.8,https://img.ridgeline-example.com/RD-10050.jpg,RD-10099,Yellow,20L,11/28/2026
+RD-10051,Dry Bag 20L,DB-20-BLU,Basecamp Co,$7.80,$24.99,$22.99,N/A,Active,812345673020,0.8,https://img.ridgeline-example.com/RD-10051.jpg,RD-10099,Blue,20L,11/28/2026
+RD-10060,Trekking Poles (pair),TP-ALU-PR,Trailmark,$12.40,$39.99,$34.99,0,DISC,812345674010,1.4,https://img.ridgeline-example.com/RD-10060.jpg,,,,10/02/2026
+RD-10061,Trekking Poles Carbon (pair),TP-CRB-PR,Trailmark,$22.10,$69.99,$59.99,18,Active,812345674027,1.0,https://img.ridgeline-example.com/RD-10061.jpg,,,,11/28/2026
+RD-10070,Cooler 45qt Hard Side,CL-45-WHT,Glacierline,$58.00,$149.99,$129.99,9,Active,812345675017,22,https://img.ridgeline-example.com/RD-10070.jpg,,White,45qt,11/28/2026
+RD-10071,Cooler 45qt Hard Side,CL-45-TAN,Glacierline,$58.00,$149.99,$129.99,4,Active,812345675024,22,https://img.ridgeline-example.com/RD-10071.jpg,,Tan,45qt,11/28/2026
+RD-10080,Hammock Single w/ Straps,HM-SGL,Basecamp Co,$13.25,$44.99,$39.99,75,Active,812345676014,1.6,https://img.ridgeline-example.com/RD-10080.jpg,,Orange,,11/28/2026
+RD-10081,Hammock Double w/ Straps,HM-DBL,Basecamp Co,$16.50,$54.99,$49.99,0,Backorder - ETA 12/15,812345676021,2.1,https://img.ridgeline-example.com/RD-10081.jpg,,Orange,,11/28/2026
+RD-10090,Fire Starter Kit,FS-KIT,Basecamp Co,$3.15,$12.99,,500,Active,812345677011,0.2,https://img.ridgeline-example.com/RD-10090.jpg,,,,11/28/2026

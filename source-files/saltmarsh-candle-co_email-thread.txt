@@ -1,0 +1,106 @@
+EMAIL THREAD: Setting up Saltmarsh Candle Co. as a dropship supplier
+(Coastline Living is a Flxpoint customer. All names and companies are fictional.)
+
+--------------------------------------------------------------------
+Nov 3, 2026, 9:14 AM
+From: Dana Ruiz, Ops Manager, Coastline Living
+To: Jenna Morales, Owner, Saltmarsh Candle Co.
+Subject: Getting you set up for dropship
+
+Hi Jenna,
+
+Excited to start carrying your candles! To get you set up in our system we need:
+1. An inventory feed, ideally by FTP or API, updated at least daily
+2. How you want to receive orders
+3. How you'll send tracking back to us
+4. Shipping methods you offer
+
+Let me know what works for you.
+
+Dana
+
+--------------------------------------------------------------------
+Nov 5, 2026, 4:52 PM
+From: Jenna Morales
+To: Dana Ruiz
+
+Hi Dana! So happy to be working together.
+
+Honestly we are not very technical. I don't know what FTP is. We use Shopify for our own website. I attached our wholesale price list. Can you just email me the orders? That's what our other stores do.
+
+Jenna
+
+[Attachment: Saltmarsh Price List FALL 26.xlsx]
+
+--------------------------------------------------------------------
+Nov 6, 2026, 10:03 AM
+From: Dana Ruiz
+To: Jenna Morales
+
+Thanks Jenna. A couple of things:
+- The price list doesn't have SKUs. Do you have SKU numbers for each product and size?
+- Since you're on Shopify, the easiest route is for you to install the Flxpoint app in your Shopify admin and send me your store URL and the access key it generates. Then your catalog and stock sync automatically.
+- Also, do you have a MAP policy?
+
+Dana
+
+--------------------------------------------------------------------
+Nov 10, 2026, 1:37 PM
+From: Jenna Morales
+To: Dana Ruiz
+CC: Theo Morales
+
+Theo does our website, he's away until next week, I copied him. I think the SKUs are in Shopify? Not sure.
+
+What's MAP? We just don't want people selling on Amazon or below our retail price.
+
+Jenna
+
+--------------------------------------------------------------------
+Nov 14, 2026, 11:20 PM
+From: Theo Morales
+To: Dana Ruiz
+CC: Jenna Morales
+
+Hey, installed the app. Store is saltmarsh-candle-co.myshopify.com and the key is shpat_EXAMPLE_NOT_A_REAL_KEY_0000
+
+Heads up, some stuff is made to order (diffusers and custom labels) so Shopify shows 0 for those but we can always make them. Also the gift sets are bundles in Shopify.
+
+Theo
+
+--------------------------------------------------------------------
+Nov 17, 2026, 9:45 AM
+From: Dana Ruiz
+To: Theo Morales, Jenna Morales
+
+Thanks Theo, catalog came in. A few issues:
+- 14 products show 0 quantity (the made-to-order ones), so they won't list on our site.
+- The 6 bundle SKUs don't match the gift sets on the price list, and the prices are different.
+- Which carriers do you use, and how fast do orders ship?
+- When you ship our orders, will the tracking come back automatically?
+
+Dana
+
+--------------------------------------------------------------------
+Nov 19, 2026, 3:11 PM
+From: Jenna Morales
+To: Dana Ruiz
+CC: Theo Morales
+
+USPS mostly, UPS for bigger orders. We ship Tuesdays and Thursdays. The price list is right, Shopify prices are our retail prices not wholesale. Sorry for the confusion!
+
+I don't know about the tracking. We mark orders fulfilled in Shopify and it emails the customer. Is that enough?
+
+Jenna
+
+--------------------------------------------------------------------
+Nov 20, 2026, 8:58 AM
+From: Dana Ruiz
+To: Jenna Morales, Theo Morales
+
+OK, I think we're close. Let me check with our Flxpoint team on the made-to-order items and the wholesale pricing, and I'll get back to you.
+
+Dana
+
+--------------------------------------------------------------------
+[17 days after the first email. Saltmarsh is still not live.]

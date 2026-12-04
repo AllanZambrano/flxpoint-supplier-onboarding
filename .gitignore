@@ -1,0 +1,12 @@
+node_modules
+dist
+.DS_Store
+.wrangler
+
+.env*
+.dev.vars
+
+# Archify build receipts (chart sources and HTML stay)
+.archify/**/*.browser-check.json
+.archify/**/*.delivery.json
+.archify/**/*.finalize*.json

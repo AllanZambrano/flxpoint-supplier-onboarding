@@ -1,0 +1,58 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "How supplier onboarding works",
+    "output": ".archify/workflow-supplier-onboarding-20261204-1410/overview.html",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "legend": { "entries": {
+      "frontend": { "label": "Screen the person uses" },
+      "backend": { "label": "Automatic check" },
+      "security": { "label": "Approval" },
+      "external": { "label": "Colleague" },
+      "messagebus": { "label": "Reminder" }
+    } }
+  },
+  "lanes": [
+    { "id": "retailer", "label": "Coastline (Dana, ops)" },
+    { "id": "supplier", "label": "Supplier" },
+    { "id": "colleague", "label": "Colleague", "variant": "exception" },
+    { "id": "app", "label": "Onboarding app" }
+  ],
+  "phases": [
+    { "id": "ask", "label": "Invite", "fromCol": 0, "toCol": 0 },
+    { "id": "setup", "label": "Supplier setup (minutes)", "fromCol": 1, "toCol": 4, "variant": "emphasis" },
+    { "id": "golive", "label": "Test + go live", "fromCol": 5, "toCol": 5 }
+  ],
+  "mainPath": ["invite", "welcome", "method", "connect", "orders", "send", "approve"],
+  "nodes": [
+    { "id": "invite", "lane": "retailer", "col": 0, "type": "frontend", "label": "Invite supplier", "sublabel": "fields, frequency, shipping", "explanation": "Dana picks the fields she needs, how often stock must update and how fast orders must ship. Those requirements drive every check the supplier sees." },
+    { "id": "approve", "lane": "retailer", "col": 5, "type": "security", "label": "Review + approve", "sublabel": "supplier goes live", "explanation": "Dana sees the products, the 4 tested jobs and the shipping promise, with no open questions, and switches the supplier on." },
+    { "id": "welcome", "lane": "supplier", "col": 1, "type": "frontend", "label": "Welcome", "sublabel": "what's needed + contacts" },
+    { "id": "method", "lane": "supplier", "col": 2, "type": "frontend", "label": "How you run your shop", "sublabel": "Shopify, file, API, EDI, mix" },
+    { "id": "connect", "lane": "supplier", "col": 3, "type": "frontend", "label": "Connect products", "sublabel": "Shopify or file", "drilldowns": [ { "href": "shopify.html", "label": "Shopify path" }, { "href": "files.html", "label": "Files (SFTP) path" } ] },
+    { "id": "orders", "lane": "supplier", "col": 4, "type": "frontend", "label": "Orders + shipping", "sublabel": "orders, tracking, ship days" },
+    { "id": "send", "lane": "supplier", "col": 5, "type": "frontend", "label": "Test 4 jobs + send", "sublabel": "nothing left to answer", "href": "jobs.html" },
+    { "id": "colleague", "lane": "colleague", "col": 3, "type": "external", "label": "Colleague step", "sublabel": "IT or store owner", "explanation": "Any step can go to the person who has the access, like IT for server details or whoever runs the Shopify store. They see only that step, and it hands back when done." },
+    { "id": "reminder", "lane": "app", "col": 1, "type": "messagebus", "label": "Auto reminder", "sublabel": "after 2 quiet days" },
+    { "id": "check", "lane": "app", "col": 3, "type": "backend", "label": "Map + check data", "sublabel": "plain-English fixes" },
+    { "id": "test", "lane": "app", "col": 5, "type": "backend", "label": "Test order", "sublabel": "through all 4 jobs" }
+  ],
+  "edges": [
+    { "id": "e-invite", "from": "invite", "to": "welcome", "label": "invite link", "variant": "emphasis" },
+    { "id": "e-method", "from": "welcome", "to": "method" },
+    { "id": "e-connect", "from": "method", "to": "connect" },
+    { "id": "e-orders", "from": "connect", "to": "orders" },
+    { "id": "e-send", "from": "orders", "to": "send" },
+    { "id": "e-approve", "from": "send", "to": "approve", "label": "sent for review", "variant": "emphasis" },
+    { "id": "e-handoff", "from": "connect", "to": "colleague", "label": "send a step", "variant": "dashed", "role": "branch" },
+    { "id": "e-check", "from": "colleague", "to": "check", "label": "data to check", "variant": "default" },
+    { "id": "e-stall", "from": "welcome", "to": "reminder", "label": "no progress", "variant": "dashed", "role": "async" },
+    { "id": "e-test", "from": "send", "to": "test", "label": "run test", "variant": "dashed", "role": "branch" }
+  ],
+  "cards": [
+    { "dot": "emerald", "title": "Done means", "items": [ "Products mapped: cost, price, quantity", "Orders out and tracking back confirmed", "Measured in supplier minutes, no emails after" ] },
+    { "dot": "cyan", "title": "Why it's fast", "items": [ "Questions use the supplier's words", "Problems are fixed inside the flow", "The right person gets the right step" ] }
+  ]
+}

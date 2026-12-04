@@ -1,0 +1,73 @@
+﻿AI Implementation Specialist Exercise: 
+Supplier Onboarding Prototype
+The challenge
+Flxpoint is a multi-source ecommerce operations platform. Our 300+ customers are online retailers who sell products from many suppliers, and Flxpoint syncs catalogs and inventory, routes orders, and brings tracking back across all of them.
+Before any of that works, each supplier must be connected to the retailer's Flxpoint account as a "source." Today that takes 2 days to 3 weeks, mostly lost to configuration issues, supplier questions, and back-and-forth email. Build a working prototype (not a full app) of an onboarding app our customers send to their suppliers, so suppliers get connected as fast as possible.
+Definition of done
+A supplier is onboarded when their inventory feed is live and mapped (products, cost, price, quantity), and both how they receive orders and how tracking comes back are confirmed. We measure time to value as supplier minutes in your flow, with no back-and-forth after.
+Who uses it
+Persona
+	Who they are
+	What they need
+	Reseller (our customer)
+	Ops or catalog manager at a retailer with 5 to 50 suppliers
+	Invite suppliers, set requirements, track status, approve
+	Small brand supplier
+	Owner on spreadsheets, often Shopify, not technical
+	Plain language, no IT needed
+	Mid-size distributor (supplier)
+	IT person with FTP or an API; a sales rep often starts it
+	Route tasks to the right colleague, exact specs
+	Large distributor (supplier)
+	EDI team and a formal process
+	Exact identifiers, document types, and test steps
+	Supplier Connection Method Scenarios to support
+Method
+	What it looks like
+	FTP/SFTP CSV files *
+	Scheduled inventory files on their server or one Flxpoint hosts
+	Shopify *
+	Runs a Shopify store and installs the Flxpoint app
+	API (stub)
+	Wants to build to our API
+	EDI (stub)
+	Wants to build to Flxpoint's EDI standard
+	Mixed (stub)
+	Inventory by API and tracking by emailed CSV, or another mix
+	*Build the full connection flow for the top two scenarios end to end. Bottom three flows (API/EDI/mixed) can be placeholders. Bonus credit if you want to build those out.
+What the flow must handle
+* Reseller invites a supplier and sets requirements: fields, update frequency, shipping
+* Supplier provides contacts, connection details, sample feed, shipping, MAP policy
+* Jobs: catalog import, price and quantity updates, orders out, tracking back
+* Auto-suggested mapping from the supplier's data to Flxpoint fields, with a preview
+* Plain-English validation and fixes: bad files, missing columns, wrong credentials
+* Supplier hand-offs, nudges when a supplier stalls, and a reseller status view
+* Optional: a business step (payment terms, W-9, returns policy)
+Out of scope
+* Real APIs: mock it all. We're judging how you understand the problem, not plumbing.
+* Real auth and security: note where it would matter, like credentials sent by email.
+* Billing and plan limits.
+* Sales channels, pricing rules, and order routing: configured after a source is connected.
+* Multi-language: not needed to prove the concept.
+Guidelines
+* Estimated time to spend: 6 to 8 hours. 
+* Build with any stack and your own accounts, but completely done in Claude with an artifact shared is completely fine. (We care about nailing the UX & design of streamlined workflows, not technical details or architecture)
+* AI inside the product is encouraged but not required.
+* Desktop first; responsive is a bonus. Brand it as the reseller's app, "Powered by Flxpoint."
+* The Vendor Portal guides & links are context only. Design what works best.
+
+
+What to submit
+* A live link to your prototype
+* A 5 to 10 minute video walking through the prototype and explaining the user flows.
+
+
+Resources
+* Sample files (fictional), plus an email thread showing how onboarding goes today
+* Flxpoint website and Help Docs
+* How to add and configure a source 
+* Vendor Portal guides for customers and for vendors
+* Vendor guides to setting up SFTP and the Shopify app
+* Integrating to FLX EDI and the EDI Help Center
+* Building to Flxpoint’s API
+* Getting-started videos
