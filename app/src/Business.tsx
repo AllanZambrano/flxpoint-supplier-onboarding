@@ -50,7 +50,7 @@ export function BusinessCard({ supplier, value, onChange }: { supplier: Supplier
               <input type="file" hidden accept=".pdf,.png,.jpg,.jpeg,.heic,application/pdf,image/*" onChange={(e) => pickFile(e.target.files?.[0]?.name)} />
             </label>
             <button className="btn quiet small" onClick={() => pickFile(`${supplier.id}_w9_signed.pdf`)}>Use a sample W-9 (demo)</button>
-            <a className="btn quiet small" href="https://www.irs.gov/pub/irs-pdf/fw9.pdf" target="_blank" rel="noreferrer">Get a blank W-9 from the IRS</a>
+            <a className="btn quiet small" href="https://www.irs.gov/pub/irs-pdf/fw9.pdf" target="_blank" rel="noreferrer">Don’t have one handy? Blank W-9 (IRS)</a>
           </div>
         )}
         {bad && <p className="err-line" role="alert">{bad}</p>}
@@ -67,7 +67,7 @@ export function BusinessCard({ supplier, value, onChange }: { supplier: Supplier
         </div>
       </div>
 
-      <SecurityNote>Your W-9 has your tax ID. Upload it here, never by email. In the real product it would be stored encrypted, and only Coastline’s finance team could open it.</SecurityNote>
+      <SecurityNote>Your W-9 has your tax ID, so it only goes in here, never by email. Only Coastline’s finance team can open it, and it’s stored encrypted.</SecurityNote>
     </div>
   )
 }

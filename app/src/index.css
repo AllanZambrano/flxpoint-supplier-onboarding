@@ -492,7 +492,7 @@ th:nth-last-child(-n+2) .tip.wide { left: auto; right: 0; }
   html.locked .content, html.locked .content > div:not([hidden]) { min-height: 0; overflow: hidden; }
   html.locked .shell { height: 100%; min-height: 0; }
   html.locked .shell .rail { position: static; height: 100%; min-height: 0; overflow: auto; }
-  html.locked .main { height: 100%; overflow: auto; padding-top: 28px; padding-bottom: 0; }
+  html.locked .main { height: 100%; overflow: auto; padding-top: 28px; padding-bottom: 0; scroll-padding-bottom: 96px; }
   html.locked .main .footer-bar { position: sticky; bottom: 0; z-index: 3; background: var(--paper); margin-top: 20px; padding: 14px 0 18px; box-shadow: 0 -10px 16px -12px rgba(21, 27, 51, 0.12); }
   html.locked .help { top: 0; }
 }
@@ -603,3 +603,5 @@ th:nth-last-child(-n+2) .tip.wide { left: auto; right: 0; }
 .inbox-btn { position: relative; }
 .inbox-btn .badge { position: absolute; top: -4px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--brand); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
 @media (max-width: 900px) { .inbox-body { grid-template-columns: 1fr; grid-template-rows: 40% 1fr; } .inbox-list { border-right: 0; border-bottom: 1px solid var(--line); } }
+
+.still-needed { flex: 1; text-align: right; }

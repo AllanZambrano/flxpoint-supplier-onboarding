@@ -161,8 +161,9 @@ export function ShopifyPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onB
                 <li>Create Coastline's orders in your store</li>
                 <li>See fulfillments and tracking numbers</li>
               </ul>
+              <p className="small-text muted">Coastline’s orders show up in your Shopify admin like any other order, so you ship them the way you already do. The app can’t change your products or prices, and it never touches payments.</p>
               <div className="row" style={{ justifyContent: 'flex-end' }}>
-                <button className="btn secondary" onClick={() => setInstalling(false)}>Cancel</button>
+                <button className="btn quiet" onClick={() => setInstalling(false)}>Cancel</button>
                 <BusyButton className="btn" busyText="Installing…" ms={1400} onClick={() => { setInstalling(false); setConnected(true); handoff.handBack() }}>Install app</BusyButton>
               </div>
             </div>
@@ -186,7 +187,7 @@ function Question({ id, title, body, options, answers, setAnswers, extra }: {
       </div>
       {!picked && <p>{body}</p>}
       <div className="row">
-        {!picked && options.map(([k, label], n) => <button key={k} className={`btn small ${n ? 'secondary' : ''}`} onClick={() => setAnswers({ ...answers, [id]: k })}>{label}</button>)}
+        {!picked && options.map(([k, label]) => <button key={k} className="btn small secondary" onClick={() => setAnswers({ ...answers, [id]: k })}>{label}</button>)}
         {picked && <button className="btn quiet small" onClick={() => { const a = { ...answers }; delete a[id]; setAnswers(a) }}>Change</button>}
       </div>
       {extra}

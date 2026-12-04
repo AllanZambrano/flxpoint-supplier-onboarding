@@ -119,7 +119,7 @@ export function matchPriceList(file: ParsedFile): Match[] {
 }
 
 export const PATHS: { key: PathKey; short: string; title: string; body: string }[] = [
-  { key: 'shopify', short: 'Shopify', title: 'I sell on Shopify', body: 'Install our app once. Your products and stock stay in sync on their own.' },
+  { key: 'shopify', short: 'Shopify', title: 'I sell on Shopify', body: 'Install our app once. Your products and stock stay in sync on their own. Prices in a spreadsheet too? Still pick this; you add the price list next.' },
   { key: 'files', short: 'Files (SFTP)', title: 'I keep products in a spreadsheet or file', body: 'Send a file on a schedule. We can host the folder for you, or use your server.' },
   { key: 'api', short: 'API', title: 'My team builds to APIs', body: 'Your developers connect straight to Flxpoint.' },
   { key: 'edi', short: 'EDI', title: 'We trade by EDI', body: 'Your EDI team exchanges standard X12 documents with us.' },

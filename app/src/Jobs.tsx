@@ -75,7 +75,6 @@ export function JobsCard({ jobs, tested, onTested }: { jobs: Job[]; tested: bool
             <div key={j.key} className={`job ${state}`}>
               <div className="job-head">
                 <h3>{j.name}</h3>
-                <span className="job-flx">{j.flx}</span>
               </div>
               <p className="muted small-text">{j.what}</p>
               <dl>

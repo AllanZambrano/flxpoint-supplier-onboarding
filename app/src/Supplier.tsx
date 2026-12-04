@@ -178,6 +178,7 @@ export function SupplierFlow({ supplier, update, notify, mail, openGuide }: Omit
               </div>
               <div className="footer-bar">
                 <button className="btn quiet" onClick={() => go(4)}>Back</button>
+                {(!jobsTested || !businessDone) && <span className="small-text muted still-needed" role="status">Still needed: {[!jobsTested && 'test the 4 jobs', !business.terms && 'payment terms', !business.w9 && 'W-9', !business.returns && 'returns'].filter(Boolean).join(', ')}</span>}
                 <BusyButton className="btn" disabled={!jobsTested || !businessDone} title={!jobsTested ? 'Test the 4 jobs first' : !businessDone ? 'Answer the business details first' : undefined} busyText="Sending to Coastline…" ms={1400} onClick={() => {
                   const end = Date.now()
                   setFinishedAt(end)
@@ -225,7 +226,7 @@ function Welcome({ supplier, contacts, setContacts, onStart }: { supplier: Suppl
           <li><b>How you get orders</b><span>Usually the way you get them today</span></li>
           <li><b>How tracking gets back</b><span>Often automatic</span></li>
         </ol>
-        <p className="small-text muted" style={{ marginTop: 12 }}>Stock updates {supplier.req.frequency.toLowerCase()}. Orders ship within {supplier.req.handlingDays} business days.</p>
+        <p className="small-text muted" style={{ marginTop: 12 }}>Stock updates {supplier.req.frequency.toLowerCase()}. Orders ship within {supplier.req.handlingDays} business days. At the end we ask three business questions: payment terms, returns, and your W-9 (a PDF or a phone photo of it is fine).</p>
       </div>
       <div className="card">
         <h2>Who should Coastline contact?</h2>
