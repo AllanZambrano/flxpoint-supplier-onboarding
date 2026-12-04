@@ -70,7 +70,7 @@ export function ApiPath({ flow, onBack, onDone, withOrders = true, withTracking 
   return (
     <section className="stack">
       <h1>Connect by API</h1>
-      <p className="lede">Your developers connect straight to Flxpoint. Stock updates land the moment you push them, and you pick up Coastline’s orders by polling. Everything below runs against a test sandbox.</p>
+      <p className="lede">Your developers connect straight to Flxpoint. Stock updates land the moment you push them, and you pick up Coastline’s orders by polling. The calls below are a safe test: they only touch test order CL-TEST-FR-001, and nothing ships or bills.</p>
 
       <div className="edi-track" aria-label="API setup progress">
         {([['Token', stored], ['Push stock', pushed], ...(withOrders ? [['Test order', acked]] : []), ...(withTracking ? [['Ship it', shipped]] : []), ['Go live', liveOk]] as [string, boolean][]).map(([label, done], i) => (
@@ -90,7 +90,7 @@ export function ApiPath({ flow, onBack, onDone, withOrders = true, withTracking 
             <table className="data" style={{ fontSize: 14 }}>
               <tbody>
                 <tr><td className="muted" style={{ width: 140 }}>Base URL</td><td><code>{BASE}</code></td></tr>
-                <tr><td className="muted">Header <Tip text="Flxpoint’s API reference uses X-API-TOKEN. One of its help articles shows Authorization: Bearer instead; confirm with Flxpoint before go-live." /></td><td><code>X-API-TOKEN: {stored ? `flx_src_••••••••${token.slice(-4)}` : token || '…'}</code></td></tr>
+                <tr><td className="muted">Header <Tip text="Flxpoint’s API reference uses X-API-TOKEN. One of its help articles shows Authorization: Bearer instead; confirm with Flxpoint before go-live." /></td><td><code>X-API-TOKEN: {stored ? `flx_src_••••••••${token.slice(-4)}` : token || '(your token, created below)'}</code></td></tr>
                 <tr><td className="muted">Rate limit</td><td>2 requests per second per token. Over that you get a 429 with a Retry-After header.</td></tr>
               </tbody>
             </table>
@@ -115,12 +115,12 @@ export function ApiPath({ flow, onBack, onDone, withOrders = true, withTracking 
           <textarea className="code-edit" value={body} spellCheck={false} rows={14} onChange={(e) => { setBody(e.target.value); setPush(null) }} aria-label="Request body" />
           <div className="row">
             <BusyButton className="btn" busyText="PUT /inventory/variants…" ms={900} onClick={() => setPush(checkPush(body, required))}>Send test push</BusyButton>
-            {push && !pushed && <button className="btn quiet small" onClick={() => { setBody(fixed); setPush(null) }}>Fix it for me (demo)</button>}
+            {((push && !pushed) || (body === fixed && !pushed)) && <button className="btn quiet small" disabled={body === fixed} onClick={() => { setBody(fixed); setPush(null) }}>{body === fixed ? 'Fixed: send it again' : 'Fix it for me (demo)'}</button>}
           </div>
           {push && (
             push.error ? <Call method="PUT" path="/inventory/variants" status={400} body={{ error: push.error }} /> : (
               <>
-                <Call method="PUT" path="/inventory/variants" status={200} />
+                <Call method="PUT" path="/inventory/variants" status={200} body={push.results.map((r) => r.ok ? { sku: r.sku, status: 'saved' } : { sku: r.sku, status: 'rejected', errors: r.errors })} />
                 <ul className="exchange">
                   {push.results.map((r) => (
                     <li key={r.sku} className={r.ok ? 'ok' : 'bad'}>

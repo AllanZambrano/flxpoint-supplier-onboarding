@@ -201,7 +201,7 @@ export function SupplierFlow({ supplier, update, notify, mail, openGuide }: Omit
               <div className="card">
                 <p className="muted small-text">Your time in this setup</p>
                 <p style={{ fontFamily: 'var(--display)', fontSize: '2.6rem', lineHeight: 1.1 }}>{spoken}</p>
-                <p className="muted small-text" style={{ marginTop: 6 }}>No emails, no files to send back and forth.</p>
+                <p className="muted small-text" style={{ marginTop: 6 }}>Everything was settled on this page, so there’s nothing to chase by email.</p>
               </div>
             </section>
           )}

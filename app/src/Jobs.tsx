@@ -41,7 +41,7 @@ export function jobsFor(setup: PathKey | Mix, frequency: string, products: numbe
       what: 'Carrier and tracking number for each order',
       how: trackingHow ?? (t === 'shopify' ? 'When you mark an order fulfilled' : t === 'web' ? 'You type it on a Coastline web page' : t === 'email' ? 'Your tracking file, emailed to Coastline' : 'Your file in /tracking'),
       when: t === 'shopify' ? 'Within minutes of fulfilling' : t === 'api' || t === 'web' || t === 'email' ? 'As soon as you send it' : 'Every hour',
-      test: t === 'api' ? 'POST /shipments for CL-TEST-FR-001 brought tracking back' : t === 'edi' ? 'Your 856 for CL-TEST-850-001 brought tracking back' : t === 'email' ? `Your emailed tracking file for ${o === 'api' ? 'CL-TEST-FR-001' : 'CL-TEST-001'} was read` : `Tracking for ${o === 'api' ? 'CL-TEST-FR-001' : 'CL-TEST-001'} came back to Coastline`,
+      test: t === 'api' ? 'POST /shipments for CL-TEST-FR-001 brought tracking back' : t === 'edi' ? 'Your 856 for CL-TEST-850-001 brought tracking back' : t === 'email' ? `Your tracking address accepted a test file for ${o === 'api' ? 'CL-TEST-FR-001' : 'CL-TEST-001'} from your listed contact` : `Tracking for ${o === 'api' ? 'CL-TEST-FR-001' : 'CL-TEST-001'} came back to Coastline`,
     },
   ]
 }
