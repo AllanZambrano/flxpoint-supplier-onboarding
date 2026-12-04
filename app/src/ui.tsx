@@ -23,15 +23,22 @@ export function SecurityNote({ children }: { children: ReactNode }) {
 }
 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
     // Esc in a text field only leaves the field (it often just closes an autofill popup); it never throws away what was typed.
-    const k = (e: KeyboardEvent) => { if (e.key !== 'Escape') return; const a = document.activeElement; if (a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement || a instanceof HTMLSelectElement) { a.blur(); return } onClose() }
+    const k = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      const a = document.activeElement
+      const typing = a instanceof HTMLTextAreaElement || a instanceof HTMLSelectElement || (a instanceof HTMLInputElement && !['checkbox', 'radio', 'file', 'button', 'submit'].includes(a.type))
+      if (typing) { box.current?.focus(); return } // first Esc leaves the field but stays in the dialog; the next one closes it
+      onClose()
+    }
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
   }, [onClose])
   return (
     <div className="modal-back" onClick={onClose}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
+      <div className="modal" ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()}>
         <h2 style={{ marginBottom: 14 }}>{title}</h2>
         {children}
       </div>

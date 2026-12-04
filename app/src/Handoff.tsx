@@ -1,5 +1,5 @@
 import { handoffMail } from './lib/mail'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Flow } from './Supplier'
 import { BusyButton, Modal } from './ui'
 
@@ -45,6 +45,13 @@ export function useHandoff(flow: Flow, task: string, defaults: { name: string; e
     setActingAs(owner)
     update(supplier.id, { waitingOn: owner, lastActivity: `${sentTo} finished ${task}` })
   }
+
+  // The colleague's email link opens the page as them, but only while their step is still open; a stale link does nothing.
+  useEffect(() => {
+    const f = (e: Event) => { const d = (e as CustomEvent<{ supplierId: string; as: string }>).detail; if (d.supplierId === supplier.id && d.as === sentTo && !finished) setActingAs(d.as) }
+    window.addEventListener('coastline:act-as', f)
+    return () => window.removeEventListener('coastline:act-as', f)
+  }, [supplier.id, sentTo, finished, setActingAs])
 
   /** True while the colleague is the one using the page. */
   const asColleague = !!sentTo && !finished && actingAs === sentTo

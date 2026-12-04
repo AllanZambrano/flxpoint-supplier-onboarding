@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Mail } from './lib/mail'
 import { Wordmark } from './ui'
 
@@ -12,6 +12,13 @@ export function Inbox({ mail, onClose, onRead, onOpen }: { mail: Mail[]; onClose
   const open = mail.find((m) => m.id === openId) ?? shown[0]
 
   useEffect(() => { if (open && !open.read) onRead(open.id) }, [open, onRead])
+  // Move focus into the panel, and give it back to whatever opened it on close.
+  const closeBtn = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null
+    closeBtn.current?.focus()
+    return () => opener?.focus?.()
+  }, [])
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', k)
@@ -20,17 +27,17 @@ export function Inbox({ mail, onClose, onRead, onOpen }: { mail: Mail[]; onClose
 
   return (
     <div className="inbox-scrim" onClick={onClose}>
-      <aside className="inbox" role="dialog" aria-label="Demo inbox" onClick={(e) => e.stopPropagation()}>
+      <aside className="inbox" role="dialog" aria-modal="true" aria-label="Demo inbox" onClick={(e) => e.stopPropagation()}>
         <header className="inbox-head">
           <div>
             <h2>Demo inbox</h2>
             <p className="small-text muted">Every email this prototype would send lands here. Nothing actually leaves your browser.</p>
           </div>
-          <button className="btn quiet small" onClick={onClose} aria-label="Close inbox">×</button>
+          <button ref={closeBtn} className="btn quiet small" onClick={onClose} aria-label="Close inbox">×</button>
         </header>
-        <div className="row inbox-filter" role="tablist">
+        <div className="row inbox-filter" role="group" aria-label="Show">
           {([['all', 'All'], ['supplier', 'To suppliers'], ['coastline', 'To Coastline']] as [Filter, string][]).map(([k, label]) => (
-            <button key={k} role="tab" className="chip" aria-selected={filter === k} aria-pressed={filter === k} onClick={() => { setFilter(k); setOpenId(undefined) }}>
+            <button key={k} className="chip" aria-pressed={filter === k} onClick={() => { setFilter(k); setOpenId(undefined) }}>
               {label} <span className="muted">{mail.filter((m) => k === 'all' || m.audience === k).length}</span>
             </button>
           ))}

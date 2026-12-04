@@ -1,5 +1,5 @@
 import { Inbox } from './Inbox'
-import { SEED_MAIL, type Mail } from './lib/mail'
+import { SEED_MAIL, poss, type Mail } from './lib/mail'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { SEED, SEED_ACTIVITY, type Activity, type Supplier } from './lib/data'
 import { Retailer } from './Retailer'
@@ -17,12 +17,15 @@ const nav = (path: string) => { location.hash = `/${path}` }
 const TITLES: Record<string, string> = { overview: 'Overview', uploads: 'Files and data', issues: 'Issues', activity: 'Activity' }
 
 
+/** Suppliers with a setup page in this demo: the three scripted ones, open invites, and anyone invited during the session. */
+const isDemo = (s: Supplier) => s.id === 'saltmarsh' || s.id === 'ridgeline' || s.id === 'summit' || s.status === 'invited' || !SEED.some((x) => x.id === s.id)
+
 export default function App() {
   const [suppliers, setSuppliers] = useState<Supplier[]>(SEED)
   const [path, setPath] = useState(readHash)
   const [toast, setToast] = useState('')
   // A saved supplier session can point at someone invited in an earlier tab; after a reload they're gone, so start signed out.
-  const [session, setSession] = useState<Session | null>(() => { const s = loadSession(); return s?.role === 'supplier' && !SEED.some((x) => x.id === s.supplierId) ? null : s })
+  const [session, setSession] = useState<Session | null>(() => { const s = loadSession(); return s?.role === 'supplier' && !SEED.some((x) => x.id === s.supplierId && isDemo(x)) ? null : s })
   useEffect(() => {
     const f = () => setPath(readHash())
     window.addEventListener('hashchange', f)
@@ -52,7 +55,7 @@ export default function App() {
   }, [log])
 
   // The three scripted suppliers, any seeded invite, and anyone Dana invites during the demo (they stay in after they start).
-  const demoSuppliers = suppliers.filter((s) => s.id === 'saltmarsh' || s.id === 'ridgeline' || s.id === 'summit' || s.status === 'invited' || !SEED.some((x) => x.id === s.id))
+  const demoSuppliers = suppliers.filter(isDemo)
   const [top, a, b] = path
   const supplierOnly = session?.role === 'supplier' ? session.supplierId : null
   // A supplier only ever sees their own setup and the guides.
@@ -126,7 +129,7 @@ export default function App() {
       </div>
 
       {view !== 'login' && <footer className="site-footer">
-        <span>Coastline Living · Supplier setup <button className="btn quiet small" onClick={() => { setSuppliers(SEED); setActivity(SEED_ACTIVITY); setRun((r) => r + 1); nav('suppliers') }}>Reset demo</button></span>
+        <span>Coastline Living · Supplier setup <button className="btn quiet small" onClick={() => { setSuppliers(SEED); setActivity(SEED_ACTIVITY); setInbox(SEED_MAIL(SEED)); setRun((r) => r + 1); nav('suppliers') }}>Reset demo</button></span>
         <span className="powered">Powered by <b>FLXPOINT</b></span>
       </footer>}
       {toast && <Toast text={toast} onDone={() => setToast('')} />}
@@ -134,7 +137,8 @@ export default function App() {
         // An email button stands in for a single-use sign-in link: it signs you in as whoever the email was for.
         setInboxOpen(false)
         const s = suppliers.find((x) => x.id === o.supplierId)
-        if (!s) return
+        if (!s) { setToast('This link has expired.'); return }
+        if (o.kind === 'setup' && (!isDemo(s) || s.linkActive === false)) { setToast(s.linkActive === false ? `${poss(s.name)} setup link is turned off.` : `${s.name} has no setup left to open in this demo.`); return }
         if (o.kind === 'review') {
           if (session?.role !== 'coastline') signIn({ role: 'coastline', name: 'Dana Ruiz' })
           setTimeout(() => nav(`suppliers/${s.id}`), 0)

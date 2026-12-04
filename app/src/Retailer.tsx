@@ -202,7 +202,7 @@ export function Retailer({ suppliers, setSuppliers, update, activity, log, openA
                   <td className="actions">
                     {s.status === 'ready for review' && <button className="btn small" onClick={() => setReviewing(s)}>Review and approve</button>}
                     {(s.status === 'in progress' || s.status === 'invited') && s.linkActive !== false && (
-                      <BusyButton className="btn secondary small" busyText="Sending…" ms={700} onClick={() => remind(s)}>Send reminder</BusyButton>
+                      s.nudged && s.stalled ? <span className="pill">Chased</span> : <BusyButton className="btn secondary small" busyText="Sending…" ms={700} onClick={() => remind(s)}>Send reminder</BusyButton>
                     )}
                     {canOpen(s) && <button className="btn quiet small" onClick={() => openAs(s.id)}>Open their link</button>}
                   </td>

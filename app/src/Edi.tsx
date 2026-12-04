@@ -88,7 +88,7 @@ export function EdiPath({ flow, onBack, onDone, withOrders = true, withTracking 
                 <select value={qual} onChange={(e) => setQual(e.target.value)} disabled={idsSaved}><option>ZZ</option><option value="01">01 (DUNS)</option><option value="12">12 (phone)</option></select>
               </label>
               <label className="field">Version <Tip text="GS08. 004010VICS is preferred; 004010 works with a warning." />
-                <select value={version} onChange={(e) => setVersion(e.target.value)} disabled={idsSaved}><option>004010VICS</option><option>004010</option><option>005010</option></select>
+                <select value={version} onChange={(e) => setVersion(e.target.value)} disabled={idsSaved}><option>004010VICS</option><option>004010</option></select>
               </label>
             </div>
             <div className="edi-pair">

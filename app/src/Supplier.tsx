@@ -45,6 +45,7 @@ export function SupplierFlow({ supplier, update, notify, mail, openGuide }: Omit
   const [frequency, setFrequency] = useState('')
   const [mix, setMix] = useState<Mix | null>(null)
   const [where, setWhere] = useState('')
+  useEffect(() => setWhere(''), [path]) // the Files/EDI note belongs to the method that set it
   const [business, setBusiness] = useState<Partial<Business>>({})
   const businessDone = !!business.terms && !!business.w9 && !!business.returns
   const setup = path === 'mixed' && mix ? mix : path
@@ -75,12 +76,6 @@ export function SupplierFlow({ supplier, update, notify, mail, openGuide }: Omit
   const clock = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`
   const spoken = `${Math.floor(elapsed / 60)} min ${elapsed % 60} sec`
   const flow: Flow = { supplier, actingAs, setActingAs, update, notify, mail }
-  // A colleague's link from the demo inbox opens this setup as them.
-  useEffect(() => {
-    const f = (e: Event) => { const d = (e as CustomEvent<{ supplierId: string; as: string }>).detail; if (d.supplierId === supplier.id) setActingAs(d.as) }
-    window.addEventListener('coastline:act-as', f)
-    return () => window.removeEventListener('coastline:act-as', f)
-  }, [supplier.id])
   const sent = step === 6
   // What was finally chosen per job: the connection's ways plus the orders and tracking picks from step 4.
   const final: Mix | null = setup && orders ? { ...(typeof setup === 'string' ? mixOf(setup) : setup), ...orders.ways } : null

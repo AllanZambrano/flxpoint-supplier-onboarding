@@ -40,7 +40,7 @@ export function FilesPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onBac
   const [reveal, setReveal] = useState(false)
   const [loaded, setFile, clear, markChecked] = useFile()
   const connected = where === 'hosted' || result?.ok
-  const whereText = where === 'own' ? `Your server, ${server.host}${server.folder}` : 'A folder Coastline hosts for you'
+  const whereText = where === 'own' ? `Your server, ${server.host}/${server.folder.replace(/^\/+/, '')}` : 'A folder Coastline hosts for you'
   const required = supplier.req.fields.filter((k) => BLOCKING.includes(k))
 
   return (

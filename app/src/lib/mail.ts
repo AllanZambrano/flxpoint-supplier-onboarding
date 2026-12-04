@@ -53,11 +53,11 @@ export const inviteMail = (s: Supplier) => mail({
 export const newLinkMail = (s: Supplier) => ({ ...inviteMail(s), subject: `Your new setup link for Coastline Living`, body: [hello(s), 'Here’s a fresh link to your setup. The old one no longer works.', SAFETY, 'Dana, Ops Manager at Coastline Living'] })
 
 export const reminderMail = (s: Supplier) => mail({
-  to: s.email, toName: s.waitingOn !== '—' && s.waitingOn !== 'You' ? s.waitingOn : s.contact, audience: 'supplier', supplierId: s.id,
+  to: s.email, toName: s.contact, audience: 'supplier', supplierId: s.id,
   subject: `Your Coastline setup is waiting on one step`,
   body: [
-    `Hi ${first(s.waitingOn !== '—' && s.waitingOn !== 'You' ? s.waitingOn : s.contact)},`,
-    `${poss(s.name)} setup is saved where you left it. The next step is waiting on you, and it picks up exactly where you stopped.`,
+    hello(s),
+    `${poss(s.name)} setup is saved where you left it. The next step is waiting on ${s.waitingOn !== '—' && s.waitingOn !== 'You' && s.waitingOn !== s.contact ? s.waitingOn : 'you'}, and it picks up exactly where you stopped.`,
     'Stuck on something? Reply to this email and Dana will help, or send the step to a colleague from the page.',
     'Dana, Ops Manager at Coastline Living',
   ],
@@ -78,7 +78,7 @@ export const handoffMail = (s: Supplier, from: string, to: { name: string; email
 })
 
 export const fixListMail = (s: Supplier, to: string, text: string) => mail({
-  to: s.email, toName: to, audience: 'supplier', supplierId: s.id,
+  to: s.email, toName: s.contact === to ? to : `${s.contact} (for ${to})`, audience: 'supplier', supplierId: s.id,
   subject: `What to change so ${s.name} can go live`,
   // Numbered or dashed lines in the draft become list items; everything else stays a paragraph.
   body: text.split(/\n{2,}/).flatMap((p) => p.split('\n').some((l) => LIST.test(l)) ? p.split('\n').map((l) => (LIST.test(l) ? `• ${l.replace(LIST, '')}` : l)) : [p.replace(/\n/g, ' ')]).map((p) => p.trim()).filter(Boolean),
@@ -134,8 +134,7 @@ export const termsMail = (s: Supplier) => mail({
   body: [
     hello(s),
     `Thanks for asking about ${s.business?.terms ?? 'longer'} terms. Coastline pays all suppliers Net 30, so we can’t offer ${s.business?.terms ?? 'that'} right now.`,
-    'If Net 30 works for you, change it in your setup and we’ll approve you the same day. Everything else is ready.',
+    'If Net 30 works for you, just reply “Net 30 is fine” and I’ll approve you the same day. Everything else is ready.',
     `Dana, Ops Manager at Coastline Living`,
   ],
-  cta: { label: 'Update your payment terms', open: { kind: 'setup', supplierId: s.id } },
 })
