@@ -21,7 +21,8 @@ export default function App() {
   const [suppliers, setSuppliers] = useState<Supplier[]>(SEED)
   const [path, setPath] = useState(readHash)
   const [toast, setToast] = useState('')
-  const [session, setSession] = useState<Session | null>(loadSession)
+  // A saved supplier session can point at someone invited in an earlier tab; after a reload they're gone, so start signed out.
+  const [session, setSession] = useState<Session | null>(() => { const s = loadSession(); return s?.role === 'supplier' && !SEED.some((x) => x.id === s.supplierId) ? null : s })
   useEffect(() => {
     const f = () => setPath(readHash())
     window.addEventListener('hashchange', f)

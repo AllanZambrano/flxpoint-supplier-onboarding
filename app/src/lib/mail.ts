@@ -29,6 +29,7 @@ let n = 0
 const mail = (m: Omit<Mail, 'id' | 'at'> & { at?: string }): Mail => ({ id: `m${Date.now()}-${n++}`, at: m.at ?? now(), ...m })
 
 const hello = (s: Supplier) => (s.contact.endsWith('team') ? `Hi ${s.contact},` : `Hi ${first(s.contact)},`)
+const LIST = /^\s*(\d+[.)]|[-•*])\s+/
 const SAFETY = 'Coastline will never ask for a password, API key or tax ID by email. You enter those only inside your setup page.'
 
 export const inviteMail = (s: Supplier) => mail({
@@ -38,11 +39,12 @@ export const inviteMail = (s: Supplier) => mail({
     hello(s),
     `Coastline Living would like to carry ${poss(s.name)} products. Setup takes most suppliers about 15 minutes, and you can stop and come back any time.`,
     'What we’ll ask for:',
-    `• Your products, your price to us and stock, as a file, from Shopify, by API or EDI`,
+    `• Your products, your price to us and stock, however you keep them today: a spreadsheet, your Shopify store, our API or EDI`,
     `• How you want our orders, and how tracking comes back`,
     `• Your carriers and ship days (we ask for orders to ship within ${s.req.handlingDays} business days)`,
     'If a step needs your IT or warehouse team, you can send just that step to them from the page.',
     SAFETY,
+    `Questions? Reply to this email, or write to me at ${DANA.email}.`,
     `Dana, Ops Manager at Coastline Living`,
   ],
   cta: { label: 'Start your setup', open: { kind: 'setup', supplierId: s.id } },
@@ -78,7 +80,8 @@ export const handoffMail = (s: Supplier, from: string, to: { name: string; email
 export const fixListMail = (s: Supplier, to: string, text: string) => mail({
   to: s.email, toName: to, audience: 'supplier', supplierId: s.id,
   subject: `What to change so ${s.name} can go live`,
-  body: [...text.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean)],
+  // Numbered or dashed lines in the draft become list items; everything else stays a paragraph.
+  body: text.split(/\n{2,}/).flatMap((p) => p.split('\n').some((l) => LIST.test(l)) ? p.split('\n').map((l) => (LIST.test(l) ? `• ${l.replace(LIST, '')}` : l)) : [p.replace(/\n/g, ' ')]).map((p) => p.trim()).filter(Boolean),
   cta: { label: 'Open your setup', open: { kind: 'setup', supplierId: s.id } },
 })
 
@@ -124,3 +127,15 @@ export const SEED_MAIL = (suppliers: Supplier[]): Mail[] => {
     { ...reminderMail(summit), at: 'Nov 30', read: true },
   ]
 }
+
+export const termsMail = (s: Supplier) => mail({
+  to: s.email, toName: s.contact, audience: 'supplier', supplierId: s.id,
+  subject: `About payment terms for ${s.name}`,
+  body: [
+    hello(s),
+    `Thanks for asking about ${s.business?.terms ?? 'longer'} terms. Coastline pays all suppliers Net 30, so we can’t offer ${s.business?.terms ?? 'that'} right now.`,
+    'If Net 30 works for you, change it in your setup and we’ll approve you the same day. Everything else is ready.',
+    `Dana, Ops Manager at Coastline Living`,
+  ],
+  cta: { label: 'Update your payment terms', open: { kind: 'setup', supplierId: s.id } },
+})

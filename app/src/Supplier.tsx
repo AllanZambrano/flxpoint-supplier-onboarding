@@ -65,7 +65,7 @@ export function SupplierFlow({ supplier, update, notify, mail, openGuide }: Omit
       setSaving('')
       setStep(n)
       setMaxStep((m) => Math.max(m, n))
-      update(supplier.id, { step: n, status: 'in progress', waitingOn: actingAs, lastActivity: 'Active just now', stalled: false, path, mix: path === 'mixed' ? nextMix ?? undefined : undefined })
+      update(supplier.id, { step: n, status: 'in progress', waitingOn: actingAs, lastActivity: 'Active just now', stalled: false, nudged: false, path, mix: path === 'mixed' ? nextMix ?? undefined : undefined })
       mainRef.current?.scrollTo(0, 0)
       window.scrollTo(0, 0)
     }, n > step ? 700 : 350)

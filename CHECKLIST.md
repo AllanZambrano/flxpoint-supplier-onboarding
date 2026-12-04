@@ -72,6 +72,9 @@
 |---|---|
 | Login de prueba (Coastline y supplier), todas las cuentas `allan-test` / `test1234`; el supplier solo ve su setup y su propia "Setup guide" (su método primero, sin nombres de jobs de Flxpoint, charts ni notas de IA); Coastline ve los Resources internos | ✅ |
 | Rutas con # que sobreviven refresh y títulos de pestaña | ✅ |
+| Demo inbox: cada email que la app "manda" (invitación, recordatorios, hand-off a IT/EDI, fix list de la IA, "listo para review" a Dana, "lo recibimos" / "ya estás live", términos de pago). El botón del email entra como ese supplier (simula el link de un solo uso) | ✅ |
+| Pruebas con agentes sin contexto, en Chrome, una por persona: dueña Shopify (1:33), vendedor + IT con su SFTP (3:19), equipo EDI (2:54), developer por API + tracking por email desde una invitación nueva (2:06), Dana (5 metas en ~5 min). Cada ronda de hallazgos se arregló y se subió antes de la siguiente | ✅ |
+| AI-SCOPE.md: alcance propuesto del MVP de IA (código revisa, IA juzga, el supplier aprueba) para discutir | ✅ |
 
 ## 7. Entregables
 

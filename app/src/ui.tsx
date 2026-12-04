@@ -24,7 +24,8 @@ export function SecurityNote({ children }: { children: ReactNode }) {
 
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    // Esc in a text field only leaves the field (it often just closes an autofill popup); it never throws away what was typed.
+    const k = (e: KeyboardEvent) => { if (e.key !== 'Escape') return; const a = document.activeElement; if (a instanceof HTMLInputElement || a instanceof HTMLTextAreaElement || a instanceof HTMLSelectElement) { a.blur(); return } onClose() }
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
   }, [onClose])

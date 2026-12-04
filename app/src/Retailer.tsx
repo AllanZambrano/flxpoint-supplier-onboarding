@@ -1,4 +1,4 @@
-import { poss, fixListMail, inviteMail, liveMail, newLinkMail, reminderMail, type Mail } from './lib/mail'
+import { poss, termsMail, fixListMail, inviteMail, liveMail, newLinkMail, reminderMail, type Mail } from './lib/mail'
 import { COASTLINE_TERMS, RETURNS } from './Business'
 import { connectionLabel } from './lib/mix'
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react'
@@ -61,6 +61,10 @@ export function Retailer({ suppliers, setSuppliers, update, activity, log, openA
   const setup = suppliers.filter((s) => s.status === 'invited' || s.status === 'in progress')
   const review = suppliers.filter((s) => s.status === 'ready for review')
   const stalled = suppliers.filter((s) => s.stalled)
+  // A stalled supplier Dana already chased stays stalled, but it's waiting on them now, not on her.
+  const needsYou = stalled.filter((s) => !s.nudged)
+  const chased = stalled.filter((s) => s.nudged)
+  const open = review.length + needsYou.length
   const timed = suppliers.filter((s) => s.minutes != null && s.status !== 'invited')
   const order: Supplier['status'][] = ['ready for review', 'in progress', 'invited', 'live']
   const q = query.trim().toLowerCase()
@@ -74,7 +78,7 @@ export function Retailer({ suppliers, setSuppliers, update, activity, log, openA
     setFilter(f); setStage(st)
     tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
-  const remind = (s: Supplier) => { mail(reminderMail(s)); update(s.id, { lastActivity: 'Reminder sent just now', stalled: false }); notify(`Reminder sent to ${s.waitingOn}`) }
+  const remind = (s: Supplier) => { mail(reminderMail(s)); update(s.id, { lastActivity: 'Reminder sent just now', nudged: true }); notify(`Reminder sent to ${s.waitingOn}`) }
   const canOpen = (s: Supplier) => s.linkActive !== false && (s.id === 'saltmarsh' || s.id === 'ridgeline' || s.id === 'summit' || s.status === 'invited' || !SEED.some((x) => x.id === s.id)) && s.status !== 'live' && s.status !== 'ready for review'
 
   return (
@@ -85,14 +89,15 @@ export function Retailer({ suppliers, setSuppliers, update, activity, log, openA
         <div className="dash-hero-row">
           <div>
             <h1>{greeting()}, Dana</h1>
-            <p>{review.length + stalled.length === 0 ? 'Nothing is waiting on you. Every supplier setup is moving.' : `${review.length + stalled.length} supplier${review.length + stalled.length > 1 ? 's' : ''} need${review.length + stalled.length > 1 ? '' : 's'} you today. Start here:`}</p>
+            <p>{open === 0 ? (chased.length ? `Nothing new needs you. Still waiting on ${chased.map((x) => x.name).join(' and ')} after you chased them.` : 'Nothing is waiting on you. Every supplier setup is moving.') : `${open} supplier${open > 1 ? 's' : ''} need${open > 1 ? '' : 's'} you today. Start here:`}</p>
           </div>
           <button className="btn hero-btn" onClick={() => setInviting(true)}>Invite a supplier</button>
         </div>
         <div className="hero-card-chips">
           {review.map((x) => <button key={x.id} onClick={() => setViewId(x.id)}><span>Ready for review</span><b>{x.name}</b></button>)}
-          {stalled.map((x) => <button key={x.id} className="hot" onClick={() => openAccount(x.id, 'issues')}><span>Stuck · {x.lastActivity.split(' · ')[0]}</span><b>{x.name}</b></button>)}
-          {review.length + stalled.length === 0 && <button onClick={() => showTable('setup')}><span>All caught up</span><b>See who’s setting up</b></button>}
+          {needsYou.map((x) => <button key={x.id} className="hot" onClick={() => openAccount(x.id, 'issues')}><span>Stuck · {x.lastActivity.split(' · ')[0]}</span><b>{x.name}</b></button>)}
+          {chased.map((x) => <button key={x.id} onClick={() => openAccount(x.id, 'activity')}><span>Chased · waiting on them</span><b>{x.name}</b></button>)}
+          {open === 0 && !chased.length && <button onClick={() => showTable('setup')}><span>All caught up</span><b>See who’s setting up</b></button>}
         </div>
       </header>
 
@@ -122,8 +127,8 @@ export function Retailer({ suppliers, setSuppliers, update, activity, log, openA
 
       <div className="dash-row">
         <section className="card" aria-labelledby="attn-h">
-          <div className="panel-title"><h2 id="attn-h">Needs your attention</h2><span className="muted small-text">{review.length + stalled.length} open</span></div>
-          {review.length + stalled.length === 0 ? (
+          <div className="panel-title"><h2 id="attn-h">Needs your attention</h2><span className="muted small-text">{open} open</span></div>
+          {open + chased.length === 0 ? (
             <p className="muted small-text empty">Nothing needs you right now. Suppliers that finish setup or get stuck show up here.</p>
           ) : (
             <ul className="attn-list">
@@ -138,7 +143,7 @@ export function Retailer({ suppliers, setSuppliers, update, activity, log, openA
                 <li key={s.id}>
                   <Avatar name={s.name} />
                   <div><b><button className="linklike" onClick={() => setViewId(s.id)}>{s.name}</button> is stuck on {STAGES[stageOf(s)].toLowerCase()}</b><span>Waiting on {s.waitingOn} · {s.lastActivity}</span></div>
-                  <BusyButton className="btn secondary small" busyText="Sending…" ms={700} onClick={() => remind(s)}>Send reminder</BusyButton>
+                  {s.nudged ? <span className="pill">Chased</span> : <BusyButton className="btn secondary small" busyText="Sending…" ms={700} onClick={() => remind(s)}>Send reminder</BusyButton>}
                 </li>
               ))}
             </ul>
@@ -196,7 +201,7 @@ export function Retailer({ suppliers, setSuppliers, update, activity, log, openA
                   <td data-label="Last activity" className={s.stalled ? 'stalled' : 'muted'}>{s.stalled && <span className="pill warn" style={{ marginRight: 6 }}>Stalled</span>}{s.lastActivity}</td>
                   <td className="actions">
                     {s.status === 'ready for review' && <button className="btn small" onClick={() => setReviewing(s)}>Review and approve</button>}
-                    {(s.status === 'in progress' || s.status === 'invited') && (
+                    {(s.status === 'in progress' || s.status === 'invited') && s.linkActive !== false && (
                       <BusyButton className="btn secondary small" busyText="Sending…" ms={700} onClick={() => remind(s)}>Send reminder</BusyButton>
                     )}
                     {canOpen(s) && <button className="btn quiet small" onClick={() => openAs(s.id)}>Open their link</button>}
@@ -213,9 +218,9 @@ export function Retailer({ suppliers, setSuppliers, update, activity, log, openA
       {viewing && (
         <AccountDrawer key={viewing.id} s={viewing}
           onLink={(on) => { if (on) mail(newLinkMail(viewing)); update(viewing.id, { linkActive: on, lastActivity: on ? 'New setup link sent just now' : 'Setup link turned off just now' }); notify(on ? `New setup link sent to ${viewing.contact}` : `${poss(viewing.name)} setup link is off`) }}
-          onPause={(p) => { update(viewing.id, { paused: p, lastActivity: p ? 'Paused just now' : 'Resumed just now' }); notify(p ? `${viewing.name} is paused` : `${viewing.name} is live again`) }} tab={tab} onTab={(t) => openAccount(viewing.id, t)} stage={STAGES[stageOf(viewing)]} activity={activity} onClose={() => setViewId(null)} onMessage={(to, text) => { mail(fixListMail(viewing, to, text)); update(viewing.id, { lastActivity: `Fix list sent to ${to} just now`, stalled: false }); notify(`Message sent to ${to}`) }} actions={<>
+          onPause={(p) => { update(viewing.id, { paused: p, lastActivity: p ? 'Paused just now' : 'Resumed just now' }); notify(p ? `${viewing.name} is paused` : `${viewing.name} is live again`) }} tab={tab} onTab={(t) => openAccount(viewing.id, t)} stage={STAGES[stageOf(viewing)]} activity={activity} onClose={() => setViewId(null)} onMessage={(to, text) => { mail(fixListMail(viewing, to, text)); update(viewing.id, { lastActivity: `Fix list sent to ${to} just now`, nudged: true }); notify(`Message sent to ${to}`) }} actions={<>
           {viewing.status === 'ready for review' && <button className="btn small" onClick={() => setReviewing(viewing)}>Review and approve</button>}
-          {(viewing.status === 'in progress' || viewing.status === 'invited') && <BusyButton className="btn secondary small" busyText="Sending…" ms={700} onClick={() => remind(viewing)}>Send reminder</BusyButton>}
+          {(viewing.status === 'in progress' || viewing.status === 'invited') && viewing.linkActive !== false && <BusyButton className="btn secondary small" busyText="Sending…" ms={700} onClick={() => remind(viewing)}>Send reminder</BusyButton>}
           {canOpen(viewing) && <button className="btn quiet small" onClick={() => { setViewId(null); openAs(viewing.id) }}>Open their link</button>}
         </>} />
       )}
@@ -230,6 +235,14 @@ export function Retailer({ suppliers, setSuppliers, update, activity, log, openA
           <ReviewSummary s={reviewing} />
           <div className="row" style={{ justifyContent: 'flex-end', marginTop: 20 }}>
             <button className="btn secondary" onClick={() => setReviewing(null)}>Not yet</button>
+            {reviewing.business && reviewing.business.terms !== COASTLINE_TERMS && (
+              <BusyButton className="btn secondary" busyText="Sending…" ms={800} onClick={() => {
+                mail(termsMail(reviewing))
+                update(reviewing.id, { lastActivity: `Asked to keep ${COASTLINE_TERMS} just now` })
+                notify(`Asked ${reviewing.contact} to keep ${COASTLINE_TERMS}`)
+                setReviewing(null)
+              }}>Ask for {COASTLINE_TERMS} instead</BusyButton>
+            )}
             <BusyButton className="btn" busyText="Switching on…" ms={1200} onClick={() => {
               update(reviewing.id, { status: 'live', waitingOn: '—', lastActivity: `Live since today${reviewing.minutes ? ` · took ${reviewing.minutes} min` : ''}` })
               mail(liveMail(reviewing))

@@ -33,6 +33,8 @@ export interface Supplier {
   /** Per-job ways when the supplier picked Mixed. */
   mix?: import('./mix').Mix
   business?: Business
+  /** Dana already chased this stalled supplier; it stays stalled but no longer needs her. */
+  nudged?: boolean
   req: Requirements
 }
 

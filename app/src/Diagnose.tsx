@@ -26,6 +26,7 @@ export function DiagnoseCard({ s, stage, issues, onSend }: { s: Supplier; stage:
   const [source, setSource] = useState<'ai' | 'builtin'>('ai')
   const [note, setNote] = useState('')
   const [body, setBody] = useState('')
+  const [sent, setSent] = useState(false)
 
   const run = async () => {
     setState('busy')
@@ -69,7 +70,7 @@ export function DiagnoseCard({ s, stage, issues, onSend }: { s: Supplier; stage:
       </label>
       <div className="row" style={{ justifyContent: 'flex-end' }}>
         <button className="btn secondary small" onClick={() => navigator.clipboard?.writeText(body)}>Copy</button>
-        <BusyButton className="btn small" busyText="Sending…" ms={900} onClick={() => onSend(s.waitingOn, body)}>Send to {s.waitingOn}</BusyButton>
+        {sent ? <span className="pill ok">Sent to {s.waitingOn}</span> : <BusyButton className="btn small" busyText="Sending…" ms={900} onClick={() => { onSend(s.waitingOn, body); setSent(true) }}>Send to {s.waitingOn}</BusyButton>}
       </div>
     </div>
   )
