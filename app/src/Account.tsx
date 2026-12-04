@@ -13,7 +13,7 @@ type Tab = 'overview' | 'uploads' | 'issues' | 'activity'
 const EMPTY: Account = { connection: [], uploads: [], issues: [], timeline: [] }
 
 /** Slide-over with everything Coastline can see in one supplier's setup. */
-export function AccountDrawer({ s, stage, activity, onClose, actions, onMessage, tab: routeTab, onTab, onLink, onPause }: { s: Supplier; stage: string; activity: Activity[]; onClose: () => void; actions: React.ReactNode; onMessage: (to: string) => void; tab?: string; onTab: (t: Tab) => void; onLink: (on: boolean) => void; onPause: (paused: boolean) => void }) {
+export function AccountDrawer({ s, stage, activity, onClose, actions, onMessage, tab: routeTab, onTab, onLink, onPause }: { s: Supplier; stage: string; activity: Activity[]; onClose: () => void; actions: React.ReactNode; onMessage: (to: string, text: string) => void; tab?: string; onTab: (t: Tab) => void; onLink: (on: boolean) => void; onPause: (paused: boolean) => void }) {
   const [confirm, setConfirm] = useState<'link' | 'pause' | null>(null)
   const linkOn = s.linkActive !== false
   const acct = ACCOUNTS[s.id] ?? EMPTY

@@ -1,0 +1,78 @@
+import { useEffect, useState } from 'react'
+import type { Mail } from './lib/mail'
+import { Wordmark } from './ui'
+
+type Filter = 'all' | 'supplier' | 'coastline'
+
+/** The demo inbox: every email the prototype "sends", rendered the way the recipient would see it. */
+export function Inbox({ mail, onClose, onRead, onOpen }: { mail: Mail[]; onClose: () => void; onRead: (id: string) => void; onOpen: (cta: NonNullable<Mail['cta']>['open']) => void }) {
+  const [filter, setFilter] = useState<Filter>('all')
+  const shown = mail.filter((m) => filter === 'all' || m.audience === filter)
+  const [openId, setOpenId] = useState<string | undefined>(shown[0]?.id)
+  const open = mail.find((m) => m.id === openId) ?? shown[0]
+
+  useEffect(() => { if (open && !open.read) onRead(open.id) }, [open, onRead])
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
+  }, [onClose])
+
+  return (
+    <div className="inbox-scrim" onClick={onClose}>
+      <aside className="inbox" role="dialog" aria-label="Demo inbox" onClick={(e) => e.stopPropagation()}>
+        <header className="inbox-head">
+          <div>
+            <h2>Demo inbox</h2>
+            <p className="small-text muted">Every email this prototype would send lands here. Nothing actually leaves your browser.</p>
+          </div>
+          <button className="btn quiet small" onClick={onClose} aria-label="Close inbox">×</button>
+        </header>
+        <div className="row inbox-filter" role="tablist">
+          {([['all', 'All'], ['supplier', 'To suppliers'], ['coastline', 'To Coastline']] as [Filter, string][]).map(([k, label]) => (
+            <button key={k} role="tab" className="chip" aria-selected={filter === k} aria-pressed={filter === k} onClick={() => { setFilter(k); setOpenId(undefined) }}>
+              {label} <span className="muted">{mail.filter((m) => k === 'all' || m.audience === k).length}</span>
+            </button>
+          ))}
+        </div>
+        <div className="inbox-body">
+          <ul className="inbox-list">
+            {shown.map((m) => (
+              <li key={m.id}>
+                <button className={`inbox-item ${m.read ? '' : 'unread'}`} aria-current={open?.id === m.id ? 'true' : undefined} onClick={() => setOpenId(m.id)}>
+                  <span className="inbox-to">To {m.toName}<span className="muted">{m.at}</span></span>
+                  <b>{m.subject}</b>
+                </button>
+              </li>
+            ))}
+            {!shown.length && <li className="muted small-text" style={{ padding: 16 }}>No emails here yet. Invite a supplier to send the first one.</li>}
+          </ul>
+          {open ? (
+            <article className="email" aria-label={open.subject}>
+              <div className="email-meta small-text">
+                <div><span className="muted">From</span> Coastline Living &lt;onboarding@coastline-example.com&gt;</div>
+                <div><span className="muted">To</span> {open.toName} &lt;{open.to}&gt;</div>
+                <div><span className="muted">Sent</span> {open.at}</div>
+              </div>
+              <h3 className="email-subject">{open.subject}</h3>
+              <div className="email-card">
+                <div className="email-brand"><Wordmark /></div>
+                {blocks(open.body).map((b, i) => Array.isArray(b) ? <ul key={i}>{b.map((x) => <li key={x}>{x}</li>)}</ul> : <p key={i}>{b}</p>)}
+                {open.cta && <button className="btn" onClick={() => onOpen(open.cta!.open)}>{open.cta.label}</button>}
+                <p className="email-foot small-text muted">Coastline Living · Powered by Flxpoint</p>
+              </div>
+              {open.cta?.open.kind === 'setup' && <p className="small-text muted">In the real product this button is a single-use sign-in link. Here it signs you in as that supplier.</p>}
+            </article>
+          ) : <div />}
+        </div>
+      </aside>
+    </div>
+  )
+}
+
+/** Groups consecutive "• " lines into one list. */
+const blocks = (body: string[]) => body.reduce<(string | string[])[]>((out, p) => {
+  const last = out[out.length - 1]
+  if (!p.startsWith('• ')) return [...out, p]
+  return Array.isArray(last) ? [...out.slice(0, -1), [...last, p.slice(2)]] : [...out, [p.slice(2)]]
+}, [])

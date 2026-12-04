@@ -20,7 +20,7 @@ function builtIn(s: Supplier, issues: Found[]): Diagnosis {
   }
 }
 
-export function DiagnoseCard({ s, stage, issues, onSend }: { s: Supplier; stage: string; issues: Found[]; onSend: (to: string) => void }) {
+export function DiagnoseCard({ s, stage, issues, onSend }: { s: Supplier; stage: string; issues: Found[]; onSend: (to: string, text: string) => void }) {
   const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle')
   const [d, setD] = useState<Diagnosis | null>(null)
   const [source, setSource] = useState<'ai' | 'builtin'>('ai')
@@ -69,7 +69,7 @@ export function DiagnoseCard({ s, stage, issues, onSend }: { s: Supplier; stage:
       </label>
       <div className="row" style={{ justifyContent: 'flex-end' }}>
         <button className="btn secondary small" onClick={() => navigator.clipboard?.writeText(body)}>Copy</button>
-        <BusyButton className="btn small" busyText="Sending…" ms={900} onClick={() => onSend(s.waitingOn)}>Send to {s.waitingOn}</BusyButton>
+        <BusyButton className="btn small" busyText="Sending…" ms={900} onClick={() => onSend(s.waitingOn, body)}>Send to {s.waitingOn}</BusyButton>
       </div>
     </div>
   )

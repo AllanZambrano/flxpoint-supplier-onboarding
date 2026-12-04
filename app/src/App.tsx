@@ -1,3 +1,5 @@
+import { Inbox } from './Inbox'
+import { SEED_MAIL, type Mail } from './lib/mail'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { SEED, SEED_ACTIVITY, type Activity, type Supplier } from './lib/data'
 import { Retailer } from './Retailer'
@@ -30,6 +32,11 @@ export default function App() {
   const [run, setRun] = useState(0) // bump to reset every flow
 
   const [activity, setActivity] = useState<Activity[]>(SEED_ACTIVITY)
+  const [inbox, setInbox] = useState<Mail[]>(() => SEED_MAIL(SEED))
+  const [inboxOpen, setInboxOpen] = useState(false)
+  const sendMail = useCallback((m: Mail | Mail[]) => setInbox((l) => [...[m].flat(), ...l]), [])
+  const markRead = useCallback((id: string) => setInbox((l) => l.map((m) => (m.id === id ? { ...m, read: true } : m))), [])
+  const unread = inbox.filter((m) => !m.read).length
   const names = useRef(suppliers)
   names.current = suppliers
 
@@ -43,7 +50,8 @@ export default function App() {
     if (who && text && !text.startsWith('Active')) log(who, text.replace(/ just now/i, '').replace(/^Live since today/, 'went live').replace(/^(Sent|Reminder|Live|Fix|Setup|New|Paused|Resumed)/, (w) => w.toLowerCase()))
   }, [log])
 
-  const demoSuppliers = suppliers.filter((s) => s.id === 'saltmarsh' || s.id === 'ridgeline' || s.id === 'summit' || s.status === 'invited')
+  // The three scripted suppliers, any seeded invite, and anyone Dana invites during the demo (they stay in after they start).
+  const demoSuppliers = suppliers.filter((s) => s.id === 'saltmarsh' || s.id === 'ridgeline' || s.id === 'summit' || s.status === 'invited' || !SEED.some((x) => x.id === s.id))
   const [top, a, b] = path
   const supplierOnly = session?.role === 'supplier' ? session.supplierId : null
   // A supplier only ever sees their own setup and the guides.
@@ -88,6 +96,9 @@ export default function App() {
             <span aria-hidden="true">←</span> Back to Coastline's supplier list
           </button>
         )}
+        <button className="btn quiet small inbox-btn" onClick={() => setInboxOpen(true)} aria-label={`Demo inbox, ${unread} unread`}>
+          Demo inbox{unread > 0 && <span className="badge">{unread}</span>}
+        </button>
         {session && (
           <div className="usermenu">
             <span className="avatar" aria-hidden="true">{session.name.split(' ').map((w) => w[0]).join('').slice(0, 2).toUpperCase()}</span>
@@ -98,17 +109,17 @@ export default function App() {
       </header>}
 
       <div className="content">
-      {view === 'login' && <Login suppliers={demoSuppliers} onSignIn={signIn} />}
+      {view === 'login' && <Login suppliers={demoSuppliers} onSignIn={signIn} onInbox={() => setInboxOpen(true)} unread={unread} />}
       {supplierOnly && view === supplierOnly && suppliers.find((s) => s.id === supplierOnly)?.linkActive === false && <LinkOff name={suppliers.find((s) => s.id === supplierOnly)!.name} onSignOut={signOut} />}
       {view === 'retailer' && (
-        <Retailer suppliers={suppliers} setSuppliers={setSuppliers} update={update} activity={activity} log={log} openAs={setView} notify={setToast}
+        <Retailer suppliers={suppliers} setSuppliers={setSuppliers} update={update} activity={activity} log={log} openAs={setView} notify={setToast} mail={sendMail}
           viewId={account} tab={b} openAccount={(id, t) => nav(id ? `suppliers/${id}${t && t !== 'overview' ? `/${t}` : ''}` : 'suppliers')} />
       )}
       {view === 'resources' && <Resources focus={focus} guide={supplierOnly ? (({ name, path }) => ({ name, method: path }))(suppliers.find((s) => s.id === supplierOnly)!) : undefined} />}
       {/* Flows stay mounted while hidden so switching views mid-demo keeps progress. */}
       {demoSuppliers.map((s) => (
         <div key={`${s.id}-${run}`} hidden={view !== s.id || (!!supplierOnly && (s.id !== supplierOnly || s.linkActive === false))}>
-          <SupplierFlow supplier={s} update={update} notify={setToast} openGuide={openGuide} />
+          <SupplierFlow supplier={s} update={update} notify={setToast} mail={sendMail} openGuide={openGuide} />
         </div>
       ))}
       </div>
@@ -118,6 +129,19 @@ export default function App() {
         <span className="powered">Powered by <b>FLXPOINT</b></span>
       </footer>}
       {toast && <Toast text={toast} onDone={() => setToast('')} />}
+      {inboxOpen && <Inbox mail={inbox} onClose={() => setInboxOpen(false)} onRead={markRead} onOpen={(o) => {
+        // An email button stands in for a single-use sign-in link: it signs you in as whoever the email was for.
+        setInboxOpen(false)
+        const s = suppliers.find((x) => x.id === o.supplierId)
+        if (!s) return
+        if (o.kind === 'review') {
+          if (session?.role !== 'coastline') signIn({ role: 'coastline', name: 'Dana Ruiz' })
+          setTimeout(() => nav(`suppliers/${s.id}`), 0)
+        } else {
+          signIn({ role: 'supplier', name: s.contact.replace(/ \(.*\)/, ''), supplierId: s.id })
+          if (o.as) setTimeout(() => window.dispatchEvent(new CustomEvent('coastline:act-as', { detail: { supplierId: s.id, as: o.as } })), 50)
+        }
+      }} />}
     </>
   )
 }

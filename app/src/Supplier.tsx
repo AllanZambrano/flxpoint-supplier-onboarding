@@ -1,3 +1,4 @@
+import { sentMail, type Mail } from './lib/mail'
 import { HelpPanel } from './Help'
 import { EdiPath } from './Edi'
 import { ApiPath } from './Api'
@@ -26,9 +27,10 @@ export interface Flow {
   setActingAs: (n: string) => void
   update: (id: string, patch: Partial<Supplier>) => void
   notify: (t: string) => void
+  mail: (m: Mail | Mail[]) => void
 }
 
-export function SupplierFlow({ supplier, update, notify, openGuide }: Omit<Flow, 'actingAs' | 'setActingAs'> & { openGuide: (section?: string) => void }) {
+export function SupplierFlow({ supplier, update, notify, mail, openGuide }: Omit<Flow, 'actingAs' | 'setActingAs'> & { openGuide: (section?: string) => void }) {
   const [step, setStep] = useState(1)
   const mainRef = useRef<HTMLElement>(null) // the step column scrolls on its own; the frame stays put
   const [maxStep, setMaxStep] = useState(1)
@@ -70,7 +72,14 @@ export function SupplierFlow({ supplier, update, notify, openGuide }: Omit<Flow,
 
   const elapsed = startedAt ? Math.floor(((finishedAt ?? Date.now()) - startedAt) / 1000) : 0
   const clock = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`
-  const flow: Flow = { supplier, actingAs, setActingAs, update, notify }
+  const spoken = `${Math.floor(elapsed / 60)} min ${elapsed % 60} sec`
+  const flow: Flow = { supplier, actingAs, setActingAs, update, notify, mail }
+  // A colleague's link from the demo inbox opens this setup as them.
+  useEffect(() => {
+    const f = (e: Event) => { const d = (e as CustomEvent<{ supplierId: string; as: string }>).detail; if (d.supplierId === supplier.id) setActingAs(d.as) }
+    window.addEventListener('coastline:act-as', f)
+    return () => window.removeEventListener('coastline:act-as', f)
+  }, [supplier.id])
   const sent = step === 6
   // What was finally chosen per job: the connection's ways plus the orders and tracking picks from step 4.
   const final: Mix | null = setup && orders ? { ...(typeof setup === 'string' ? mixOf(setup) : setup), ...orders.ways } : null
@@ -175,6 +184,7 @@ export function SupplierFlow({ supplier, update, notify, openGuide }: Omit<Flow,
                   setStep(6)
                   const mins = Math.max(1, Math.round((end - (startedAt ?? end)) / 60000))
                   update(supplier.id, { step: 6, status: 'ready for review', waitingOn: 'You', path, mix: path === 'mixed' ? final ?? undefined : undefined, business: business as Business, productCount: products, minutes: mins, jobs: jobs.map(({ name, how, when }) => ({ name, how, when })), lastActivity: `Sent for review just now · took ${mins} min` })
+                  mail(sentMail({ ...supplier, business: business as Business }, mins))
                   notify('Sent to Coastline')
                 }}>Send to Coastline</BusyButton>
               </div>
@@ -187,7 +197,7 @@ export function SupplierFlow({ supplier, update, notify, openGuide }: Omit<Flow,
               <p className="lede">Dana at Coastline will switch you on, and you'll get an email when your products are live. Your first orders arrive {{ shopify: 'in your Shopify admin', api: 'when your code polls for them', edi: 'as 850s in /out', email: 'in your orders inbox', files: 'in your orders folder', web: 'in your orders folder' }[final?.orders ?? 'files']}.</p>
               <div className="card">
                 <p className="muted small-text">Your time in this setup</p>
-                <p style={{ fontFamily: 'var(--display)', fontSize: '2.6rem', lineHeight: 1.1 }}>{clock}</p>
+                <p style={{ fontFamily: 'var(--display)', fontSize: '2.6rem', lineHeight: 1.1 }}>{spoken}</p>
                 <p className="muted small-text" style={{ marginTop: 6 }}>No emails, no files to send back and forth.</p>
               </div>
             </section>

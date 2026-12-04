@@ -1,7 +1,8 @@
+import { poss, fixListMail, inviteMail, liveMail, newLinkMail, reminderMail, type Mail } from './lib/mail'
 import { COASTLINE_TERMS, RETURNS } from './Business'
 import { connectionLabel } from './lib/mix'
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react'
-import { DEFAULT_REQ, PATHS, REQUIRED_ALWAYS, type Activity, type Supplier } from './lib/data'
+import { DEFAULT_REQ, PATHS, REQUIRED_ALWAYS, SEED, type Activity, type Supplier } from './lib/data'
 import { FIELDS, type FieldKey } from './lib/feed'
 import { jobsFor } from './Jobs'
 import { BusyButton, Lock, Modal, SecurityNote, Tip } from './ui'
@@ -43,9 +44,10 @@ interface Props {
   tab?: string
   openAccount: (id: string | null, tab?: string) => void
   notify: (t: string) => void
+  mail: (m: Mail | Mail[]) => void
 }
 
-export function Retailer({ suppliers, setSuppliers, update, activity, log, openAs, notify, viewId, tab, openAccount }: Props) {
+export function Retailer({ suppliers, setSuppliers, update, activity, log, openAs, notify, mail, viewId, tab, openAccount }: Props) {
   const setViewId = (id: string | null) => openAccount(id)
   const [inviting, setInviting] = useState(false)
   const [reviewing, setReviewing] = useState<Supplier | null>(null)
@@ -72,8 +74,8 @@ export function Retailer({ suppliers, setSuppliers, update, activity, log, openA
     setFilter(f); setStage(st)
     tableRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
-  const remind = (s: Supplier) => { update(s.id, { lastActivity: 'Reminder sent just now', stalled: false }); notify(`Reminder sent to ${s.waitingOn}`) }
-  const canOpen = (s: Supplier) => s.linkActive !== false && (s.id === 'saltmarsh' || s.id === 'ridgeline' || s.id === 'summit' || s.status === 'invited') && s.status !== 'live' && s.status !== 'ready for review'
+  const remind = (s: Supplier) => { mail(reminderMail(s)); update(s.id, { lastActivity: 'Reminder sent just now', stalled: false }); notify(`Reminder sent to ${s.waitingOn}`) }
+  const canOpen = (s: Supplier) => s.linkActive !== false && (s.id === 'saltmarsh' || s.id === 'ridgeline' || s.id === 'summit' || s.status === 'invited' || !SEED.some((x) => x.id === s.id)) && s.status !== 'live' && s.status !== 'ready for review'
 
   return (
     <main className="page dash">
@@ -210,8 +212,8 @@ export function Retailer({ suppliers, setSuppliers, update, activity, log, openA
 
       {viewing && (
         <AccountDrawer key={viewing.id} s={viewing}
-          onLink={(on) => { update(viewing.id, { linkActive: on, lastActivity: on ? 'New setup link sent just now' : 'Setup link turned off just now' }); notify(on ? `New setup link sent to ${viewing.contact}` : `${viewing.name}’s setup link is off`) }}
-          onPause={(p) => { update(viewing.id, { paused: p, lastActivity: p ? 'Paused just now' : 'Resumed just now' }); notify(p ? `${viewing.name} is paused` : `${viewing.name} is live again`) }} tab={tab} onTab={(t) => openAccount(viewing.id, t)} stage={STAGES[stageOf(viewing)]} activity={activity} onClose={() => setViewId(null)} onMessage={(to) => { update(viewing.id, { lastActivity: `Fix list sent to ${to} just now`, stalled: false }); notify(`Message sent to ${to}`) }} actions={<>
+          onLink={(on) => { if (on) mail(newLinkMail(viewing)); update(viewing.id, { linkActive: on, lastActivity: on ? 'New setup link sent just now' : 'Setup link turned off just now' }); notify(on ? `New setup link sent to ${viewing.contact}` : `${poss(viewing.name)} setup link is off`) }}
+          onPause={(p) => { update(viewing.id, { paused: p, lastActivity: p ? 'Paused just now' : 'Resumed just now' }); notify(p ? `${viewing.name} is paused` : `${viewing.name} is live again`) }} tab={tab} onTab={(t) => openAccount(viewing.id, t)} stage={STAGES[stageOf(viewing)]} activity={activity} onClose={() => setViewId(null)} onMessage={(to, text) => { mail(fixListMail(viewing, to, text)); update(viewing.id, { lastActivity: `Fix list sent to ${to} just now`, stalled: false }); notify(`Message sent to ${to}`) }} actions={<>
           {viewing.status === 'ready for review' && <button className="btn small" onClick={() => setReviewing(viewing)}>Review and approve</button>}
           {(viewing.status === 'in progress' || viewing.status === 'invited') && <BusyButton className="btn secondary small" busyText="Sending…" ms={700} onClick={() => remind(viewing)}>Send reminder</BusyButton>}
           {canOpen(viewing) && <button className="btn quiet small" onClick={() => { setViewId(null); openAs(viewing.id) }}>Open their link</button>}
@@ -220,7 +222,7 @@ export function Retailer({ suppliers, setSuppliers, update, activity, log, openA
       {inviting && (
         <InviteModal
           onClose={() => setInviting(false)}
-          onSend={(s) => { setSuppliers((l) => [s, ...l]); log(s.name, `was invited (${s.contact})`); setInviting(false); notify(`Invite sent to ${s.contact}`) }}
+          onSend={(s) => { mail(inviteMail(s)); setSuppliers((l) => [s, ...l]); log(s.name, `was invited (${s.contact})`); setInviting(false); notify(`Invite sent to ${s.contact}`) }}
         />
       )}
       {reviewing && (
@@ -230,6 +232,7 @@ export function Retailer({ suppliers, setSuppliers, update, activity, log, openA
             <button className="btn secondary" onClick={() => setReviewing(null)}>Not yet</button>
             <BusyButton className="btn" busyText="Switching on…" ms={1200} onClick={() => {
               update(reviewing.id, { status: 'live', waitingOn: '—', lastActivity: `Live since today${reviewing.minutes ? ` · took ${reviewing.minutes} min` : ''}` })
+              mail(liveMail(reviewing))
               notify(`${reviewing.name} is live. Their products will import on the next run.`)
               setReviewing(null)
             }}>Approve and go live</BusyButton>

@@ -1,3 +1,4 @@
+import { handoffMail } from './lib/mail'
 import { useState } from 'react'
 import type { Flow } from './Supplier'
 import { BusyButton, Modal } from './ui'
@@ -7,7 +8,7 @@ import { BusyButton, Modal } from './ui'
  * the owner keeps the rest, and the step hands back when the colleague is done.
  */
 export function useHandoff(flow: Flow, task: string, defaults: { name: string; email: string }) {
-  const { supplier, actingAs, setActingAs, update, notify } = flow
+  const { supplier, actingAs, setActingAs, update, notify, mail } = flow
   const owner = supplier.contact.replace(/ \(.*\)/, '')
   const [open, setOpen] = useState(false)
   const [sentTo, setSentTo] = useState<string | null>(null)
@@ -27,7 +28,8 @@ export function useHandoff(flow: Flow, task: string, defaults: { name: string; e
   )
 
   const modal = open && (
-    <HandoffModal from={owner} task={task} defaults={defaults} onClose={() => setOpen(false)} onSend={(name) => {
+    <HandoffModal from={owner} task={task} defaults={defaults} onClose={() => setOpen(false)} onSend={(name, email, note) => {
+      mail(handoffMail(supplier, owner, { name, email }, task, note))
       setSentTo(name)
       setOpen(false)
       update(supplier.id, { waitingOn: name, lastActivity: `${owner} sent ${task} to ${name}` })
@@ -48,7 +50,7 @@ export function useHandoff(flow: Flow, task: string, defaults: { name: string; e
 }
 
 function HandoffModal({ from, task, defaults, onClose, onSend }: {
-  from: string; task: string; defaults: { name: string; email: string }; onClose: () => void; onSend: (name: string) => void
+  from: string; task: string; defaults: { name: string; email: string }; onClose: () => void; onSend: (name: string, email: string, note: string) => void
 }) {
   const [name, setName] = useState(defaults.name)
   const [email, setEmail] = useState(defaults.email)
@@ -64,7 +66,7 @@ function HandoffModal({ from, task, defaults, onClose, onSend }: {
         <label className="field">Message<input value={msg} onChange={(e) => setMsg(e.target.value)} /></label>
         <div className="row" style={{ justifyContent: 'flex-end' }}>
           <button type="button" className="btn secondary" onClick={onClose}>Cancel</button>
-          <BusyButton type="button" className="btn" busyText="Sending link…" ms={900} disabled={!name || !/.+@.+\..+/.test(email)} onClick={() => onSend(name)}>Send link</BusyButton>
+          <BusyButton type="button" className="btn" busyText="Sending link…" ms={900} disabled={!name || !/.+@.+\..+/.test(email)} onClick={() => onSend(name, email, msg)}>Send link</BusyButton>
         </div>
       </form>
     </Modal>

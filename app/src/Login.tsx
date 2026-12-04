@@ -4,7 +4,7 @@ import type { Supplier } from './lib/data'
 import { BusyButton, Lock, Wordmark } from './ui'
 
 /** Sign-in page: Coastline's team gets the supplier dashboard; a supplier gets only their own setup. */
-export function Login({ suppliers, onSignIn }: { suppliers: Supplier[]; onSignIn: (s: Session) => void }) {
+export function Login({ suppliers, onSignIn, onInbox, unread }: { suppliers: Supplier[]; onSignIn: (s: Session) => void; onInbox: () => void; unread: number }) {
   const [role, setRole] = useState<'coastline' | 'supplier'>('coastline')
   const [company, setCompany] = useState(suppliers[0]?.id ?? '')
   const [user, setUser] = useState('')
@@ -69,7 +69,7 @@ export function Login({ suppliers, onSignIn }: { suppliers: Supplier[]; onSignIn
           </div>
           <button type="button" className="btn secondary small" onClick={() => { setUser(DEMO_USER); setPass(DEMO_PASS); setError('') }}>Fill in</button>
         </div>
-        <p className="small-text muted">In the real product, suppliers sign in from a single-use link in their invite. No password to remember.</p>
+        <p className="small-text muted">In the real product, suppliers sign in from a single-use link in their invite. No password to remember. <button className="btn quiet small" onClick={onInbox}>Open the demo inbox{unread ? ` (${unread} unread)` : ''}</button></p>
       </section>
     </main>
   )

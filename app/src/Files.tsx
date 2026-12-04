@@ -107,7 +107,7 @@ export function FilesPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onBac
               <span className="muted small-text">We'll check it now, before anything goes live.</span>
             </div>
           ) : (
-            <Upload onFile={setFile} samples={[{ label: 'Use a sample file (Ridgeline feed)', file: 'ridgeline-distribution_inventory-feed_ftp.csv' }]} />
+            <Upload onFile={setFile} samples={[{ label: supplier.id === 'ridgeline' ? 'Use a sample file (Ridgeline feed)' : 'Use a sample file (demo)', file: 'ridgeline-distribution_inventory-feed_ftp.csv' }]} />
           )}
         </div>
       )}
