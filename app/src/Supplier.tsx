@@ -44,6 +44,7 @@ export function SupplierFlow({ supplier, update, notify, mail, openGuide }: Omit
   const [saving, setSaving] = useState('')
   const [frequency, setFrequency] = useState('')
   const [mix, setMix] = useState<Mix | null>(null)
+  const [where, setWhere] = useState('')
   const [business, setBusiness] = useState<Partial<Business>>({})
   const businessDone = !!business.terms && !!business.w9 && !!business.returns
   const setup = path === 'mixed' && mix ? mix : path
@@ -149,9 +150,10 @@ export function SupplierFlow({ supplier, update, notify, mail, openGuide }: Omit
           )}
 
           {step === 3 && path === 'shopify' && <ShopifyPath flow={flow} onBack={() => go(2)} onDone={(n) => { setProducts(n); go(4) }} />}
-          {step === 3 && path === 'files' && <FilesPath flow={flow} onBack={() => go(2)} onDone={(n, f) => {
+          {step === 3 && path === 'files' && <FilesPath flow={flow} onBack={() => go(2)} onDone={(n, f, w) => {
             setProducts(n)
             setFrequency(f)
+            setWhere(w ?? '')
             go(4)
           }} />}
           {step === 3 && path === 'edi' && <EdiPath flow={flow} onBack={() => go(2)} onDone={(n, f) => { setProducts(n); setFrequency(f); go(4) }} />}
@@ -170,7 +172,7 @@ export function SupplierFlow({ supplier, update, notify, mail, openGuide }: Omit
                 <table className="data" style={{ fontSize: 14 }}>
                   <tbody>
                     <tr><td className="muted" style={{ width: 170 }}>Products</td><td>{products} products with price to Coastline, retail price and quantity</td></tr>
-                    <tr><td className="muted">Connected by</td><td>{PATHS.find((p) => p.key === path)!.title}</td></tr>
+                    <tr><td className="muted">Connected by</td><td>{PATHS.find((p) => p.key === path)!.title}{where && <span className="muted"> · {where}</span>}</td></tr>
                     <tr><td className="muted">Shipping</td><td>{orders.shipping}</td></tr>
                     {CONTACT_ROLES.map(([k, label]) => <tr key={k}><td className="muted">{label}</td><td>{contacts[k].name}, {contacts[k].email}</td></tr>)}
                   </tbody>

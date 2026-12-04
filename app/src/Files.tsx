@@ -10,20 +10,28 @@ const BLOCKING: FieldKey[] = ['sku', 'title', 'cost', 'price', 'qty']
 type Server = { host: string; port: string; user: string; pass: string; folder: string }
 
 /** Plain-English answer for a failed connection test (mocked server). */
-function testConnection(s: Server): { ok: true } | { ok: false; why: string } {
+/** The demo server's real details, so a wrong host, port or password fails the way a real one would. */
+const demoServer = (domain: string): Server => ({ host: `sftp.${domain}`, port: '22', user: 'coastline_feed', pass: 'Rl-9fQ2!vx77', folder: '/exports/coastline' })
+
+export function testConnection(s: Server, domain: string): { ok: true } | { ok: false; why: string } {
+  const real = demoServer(domain)
   if (!s.host.includes('.')) return { ok: false, why: `We couldn't find a server called "${s.host || '(empty)'}". Check the address with whoever runs your server.` }
+  if (s.host.trim().toLowerCase() !== real.host) return { ok: false, why: `We couldn't reach ${s.host}. Check the spelling, and that the server allows Flxpoint's IP addresses (listed below).` }
   if (s.port === '21') return { ok: false, why: `We reached ${s.host}, but port 21 is plain FTP, which sends passwords unencrypted. Turn on SFTP for this account. It usually uses port 22.` }
-  if (s.pass.length < 8) return { ok: false, why: `${s.host} turned down the username or password. Check both and try again.` }
+  if (s.port.trim() !== real.port) return { ok: false, why: `Nothing answered on port ${s.port || '(empty)'} at ${s.host}. SFTP usually uses port 22; check which port your server listens on.` }
+  if (s.user.trim() !== real.user || s.pass !== real.pass) return { ok: false, why: `${s.host} turned down the username or password. Check both and try again.` }
+  if (!s.folder.trim()) return { ok: false, why: 'Connected, but which folder should we read? Add the folder your file lands in, for example /exports/coastline.' }
   return { ok: true }
 }
 
 const FREQUENCIES = ['Every hour', 'Every 4 hours', 'Once a day']
 
 /** `stockBy` names the other connection carrying price and quantity in a mix; then the file is the catalog only, read nightly. */
-export function FilesPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onBack: () => void; onDone: (n: number, frequency: string) => void; stockBy?: string }) {
+export function FilesPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onBack: () => void; onDone: (n: number, frequency: string, where?: string) => void; stockBy?: string }) {
   const { supplier } = flow
   const [where, setWhere] = useState<'hosted' | 'own' | null>(null)
-  const [server, setServer] = useState<Server>({ host: 'ftp.ridgeline-example.com', port: '21', user: 'coastline_feed', pass: 'Rl-9fQ2!vx77', folder: '/outbound' })
+  const domain = supplier.email.split('@')[1]
+  const [server, setServer] = useState<Server>({ host: '', port: '22', user: '', pass: '', folder: '' })
   const [result, setResult] = useState<ReturnType<typeof testConnection> | null>(null)
   const handoff = useHandoff(flow, 'the server setup', { name: 'Priya Shah', email: 'priya@ridgeline-example.com' })
   const [ready, setReady] = useState<number | null>(null)
@@ -32,6 +40,7 @@ export function FilesPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onBac
   const [reveal, setReveal] = useState(false)
   const [loaded, setFile, clear, markChecked] = useFile()
   const connected = where === 'hosted' || result?.ok
+  const whereText = where === 'own' ? `Your server, ${server.host}${server.folder}` : 'A folder Coastline hosts for you'
   const required = supplier.req.fields.filter((k) => BLOCKING.includes(k))
 
   return (
@@ -78,18 +87,35 @@ export function FilesPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onBac
             {where === 'own' && (
               <div className="stack">
                 <div className="grid3">
-                  <label className="field">Server address<input value={server.host} onChange={(e) => setServer({ ...server, host: e.target.value })} /></label>
-                  <label className="field">Port<input value={server.port} onChange={(e) => setServer({ ...server, port: e.target.value })} /></label>
-                  <label className="field">Folder<input value={server.folder} onChange={(e) => setServer({ ...server, folder: e.target.value })} /></label>
+                  <label className="field">Server address<input value={server.host} placeholder={`sftp.${domain}`} autoComplete="off" onChange={(e) => { setServer({ ...server, host: e.target.value }); setResult(null) }} /></label>
+                  <label className="field">Port<input value={server.port} inputMode="numeric" autoComplete="off" onChange={(e) => { setServer({ ...server, port: e.target.value }); setResult(null) }} /></label>
+                  <label className="field">Folder<input value={server.folder} placeholder="/exports/coastline" autoComplete="off" onChange={(e) => { setServer({ ...server, folder: e.target.value }); setResult(null) }} /></label>
                 </div>
                 <div className="grid2">
-                  <label className="field">Username<input value={server.user} onChange={(e) => setServer({ ...server, user: e.target.value })} /></label>
-                  <label className="field">Password<input type="password" value={server.pass} onChange={(e) => setServer({ ...server, pass: e.target.value })} /></label>
+                  <label className="field">Username<input value={server.user} placeholder="coastline_feed" autoComplete="off" onChange={(e) => { setServer({ ...server, user: e.target.value }); setResult(null) }} /></label>
+                  <label className="field">Password<input type="password" value={server.pass} autoComplete="new-password" onChange={(e) => { setServer({ ...server, pass: e.target.value }); setResult(null) }} /></label>
                 </div>
+                <details className="small-text">
+                  <summary>What to set up on your server (for IT)</summary>
+                  <ul style={{ margin: '8px 0 0', paddingLeft: 20, display: 'grid', gap: 4 }}>
+                    <li>SFTP on port 22 (not plain FTP), with a user just for Coastline</li>
+                    <li>Allow Flxpoint's IP addresses through your firewall (the real product lists them here)</li>
+                    <li>A folder we can read, with a new file name each time, e.g. inventory_20261204.csv</li>
+                    <li>Write access to /orders and /tracking next to it, if orders and tracking will go by file</li>
+                  </ul>
+                </details>
                 <div className="row">
-                  <BusyButton className="btn" busyText={`Connecting to ${server.host || 'server'}…`} ms={1300} onClick={() => { const r = testConnection(server); setResult(r); if (r.ok) handoff.handBack() }}>Test connection</BusyButton>
+                  <BusyButton className="btn" busyText={`Connecting to ${server.host || 'server'}…`} ms={1300} onClick={() => setResult(testConnection(server, domain))}>Test connection</BusyButton>
+                  {!result?.ok && <button className="btn quiet small" onClick={() => { setServer(demoServer(domain)); setResult(null) }}>Fill in the demo server details</button>}
                   {result?.ok && <span className="ok-line"><Check size={14} /> Connected. We found inventory_20261128.csv in {server.folder}.</span>}
                 </div>
+                {result?.ok && handoff.asColleague && (
+                  <div className="notice">
+                    <h3>That’s your part done</h3>
+                    <p>The connection works and we can see the file. Hand it back and {handoff.owner} picks up from here: matching the columns and the business answers are theirs.</p>
+                    <button className="btn small" onClick={handoff.handBack}>Hand back to {handoff.owner}</button>
+                  </div>
+                )}
                 {result && !result.ok && <p className="err-line" role="alert">{result.why}</p>}
                 <SecurityNote>The password is encrypted and stored with this connection, never sent by email. In the real product, an SSH key would be the better option.</SecurityNote>
               </div>
@@ -98,7 +124,7 @@ export function FilesPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onBac
         )}
       </div>
 
-      {connected && !handoff.waiting && !loaded && (
+      {connected && !handoff.waiting && !handoff.asColleague && !loaded && (
         <div className="card stack">
           <div className="panel-title"><h2>{where === 'own' ? 'Read your file' : 'Upload a first file'}</h2></div>
           {where === 'own' ? (
@@ -134,7 +160,7 @@ export function FilesPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onBac
           <div className="panel-title"><h2>When we read your file</h2><span className="pill">Once a night</span></div>
           <p className="muted">This file is your catalog: names, SKUs, UPCs and prices. Stock and price changes come by {stockBy}, so drop a new file only when products change. We read the newest one every night.</p>
           <div className="row" style={{ justifyContent: 'flex-end' }}>
-            <button className="btn" onClick={() => onDone(ready, 'Once a day')}>Continue</button>
+            <button className="btn" onClick={() => onDone(ready, 'Once a day', whereText)}>Continue</button>
           </div>
         </div>
       )}
@@ -150,7 +176,7 @@ export function FilesPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onBac
             ? <p className="err-line" role="alert">{frequency} is less often than Coastline needs. Between files, stock can run out and orders would fail. Pick {supplier.req.frequency.toLowerCase()} or more often.</p>
             : <p className="ok-line"><Check size={14} /> We'll read your file {frequency.toLowerCase()}, starting today.</p>)}
           <div className="row" style={{ justifyContent: 'flex-end' }}>
-            <button className="btn" disabled={!frequency || tooSlow} onClick={() => onDone(ready, frequency)}>Continue</button>
+            <button className="btn" disabled={!frequency || tooSlow} onClick={() => onDone(ready, frequency, whereText)}>Continue</button>
           </div>
         </div>
       )}

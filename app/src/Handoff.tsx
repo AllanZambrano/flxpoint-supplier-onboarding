@@ -46,7 +46,9 @@ export function useHandoff(flow: Flow, task: string, defaults: { name: string; e
     update(supplier.id, { waitingOn: owner, lastActivity: `${sentTo} finished ${task}` })
   }
 
-  return { button, notice, modal, waiting, handBack }
+  /** True while the colleague is the one using the page. */
+  const asColleague = !!sentTo && !finished && actingAs === sentTo
+  return { button, notice, modal, waiting, handBack, asColleague, owner: owner.split(' ')[0] }
 }
 
 function HandoffModal({ from, task, defaults, onClose, onSend }: {
