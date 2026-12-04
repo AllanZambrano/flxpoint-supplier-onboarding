@@ -82,13 +82,14 @@ export const fixListMail = (s: Supplier, to: string, text: string) => mail({
   cta: { label: 'Open your setup', open: { kind: 'setup', supplierId: s.id } },
 })
 
-export const sentMail = (s: Supplier, mins: number) => [
+export const sentMail = (s: Supplier, mins: number, pending?: string) => [
   mail({
     to: DANA.email, toName: DANA.name, audience: 'coastline', supplierId: s.id,
     subject: `${s.name} is ready for your review`,
     body: [
       'Hi Dana,',
       `${s.contact.replace(/ \(.*\)/, '')} finished ${poss(s.name)} setup in ${mins} min. Every check passed and a test order went through all four jobs.`,
+      ...(pending ? [`Still to come: ${pending.charAt(0).toLowerCase()}${pending.slice(1)}.`] : []),
       ...(s.business && s.business.terms !== 'Net 30' ? [`One thing to decide: they asked for ${s.business.terms} payment terms instead of Net 30.`] : []),
     ],
     cta: { label: `Review ${s.name}`, open: { kind: 'review', supplierId: s.id } },

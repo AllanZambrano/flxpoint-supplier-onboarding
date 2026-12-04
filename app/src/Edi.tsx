@@ -19,14 +19,16 @@ type Reply = { code: string; label: string; state: 'wait' | 'run' | 'ok' | 'bad'
 
 /** In a mix: `withOrders` / `withTracking` are false when orders or tracking go another way (no 850, or no 856, to test),
  *  and `catalogElsewhere` is true when a catalog file or Shopify already carries retail price and MAP. */
-export function EdiPath({ flow, onBack, onDone, withOrders = true, withTracking = withOrders, catalogElsewhere = false }: { flow: Flow; onBack: () => void; onDone: (n: number, frequency: string) => void; withOrders?: boolean; withTracking?: boolean; catalogElsewhere?: boolean }) {
+export function EdiPath({ flow, onBack, onDone, withOrders = true, withTracking = withOrders, catalogElsewhere = false }: { flow: Flow; onBack: () => void; onDone: (n: number, frequency: string, note?: string) => void; withOrders?: boolean; withTracking?: boolean; catalogElsewhere?: boolean }) {
   const { supplier } = flow
   const domain = supplier.email.split('@')[1]
   const handoff = useHandoff(flow, 'the EDI setup', { name: 'Sam Ortiz', email: `edi@${domain}` })
 
   // 1. IDs
   const [qual, setQual] = useState('ZZ')
-  const [id, setId] = useState(supplier.id === 'summit' ? 'SUMMITNATL' : '')
+  const [id, setId] = useState('')
+  // Summit already sent a sample 846; offer the ID from it instead of making them retype it.
+  const knownId = supplier.id === 'summit' ? 'SUMMITNATL' : ''
   const [version, setVersion] = useState('004010VICS')
   const [extra, setExtra] = useState(false)
   const [idsSaved, setIdsSaved] = useState(false)
@@ -40,6 +42,7 @@ export function EdiPath({ flow, onBack, onDone, withOrders = true, withTracking 
   const [file, setFile] = useState<{ name: string; text: string; checked: boolean } | null>(null)
   const result = file ? read846(file.text) : null
   const issues: EdiIssue[] = result ? [
+    ...(result.version && result.version !== version ? [{ line: 2, code: 'ENV-GS08', level: 'warn' as const, title: `GS08 says ${result.version}, but you picked ${version} above.`, fix: `Use the same version in both. Flxpoint prefers 004010VICS; change GS08, or change the version above.` }] : []),
     ...(result.sender && result.sender !== id ? [{ line: 1, code: 'ENV-ISA06', level: 'error' as const, title: `The file says it’s from “${result.sender}”, but you told us your ID is ${id}.`, fix: `Set ISA06 and GS02 to ${id}, or change the ID above if that’s the one you use.` }] : []),
     ...result.issues,
   ] : []
@@ -79,6 +82,7 @@ export function EdiPath({ flow, onBack, onDone, withOrders = true, withTracking 
             <div className="grid3 edi-ids">
               <label className="field">Interchange ID <Tip text="ISA06 and GS02 on every file you send. Up to 15 letters or numbers; we pad it with spaces." />
                 <input value={id} maxLength={15} onChange={(e) => { setId(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '')); setIdsSaved(false) }} placeholder="e.g. SUMMITNATL" disabled={idsSaved} />
+                {knownId && !id && !idsSaved && <button type="button" className="btn quiet small" style={{ justifySelf: 'start', paddingLeft: 0 }} onClick={() => setId(knownId)}>Use {knownId}, from the 846 you sent Nov 28</button>}
               </label>
               <label className="field">Qualifier <Tip text="ISA05. ZZ (mutually defined) is what most suppliers use with Flxpoint." />
                 <select value={qual} onChange={(e) => setQual(e.target.value)} disabled={idsSaved}><option>ZZ</option><option value="01">01 (DUNS)</option><option value="12">12 (phone)</option></select>
@@ -166,13 +170,13 @@ export function EdiPath({ flow, onBack, onDone, withOrders = true, withTracking 
                   </ul>
                   <RawEdi lines={result.lines} issues={issues} />
                   <div className="row">
-                    <BusyButton className="btn" busyText="Reading the new file in /in…" ms={1100} onClick={() => setFile({ name: file.name.replace(/(\.\w+)?$/, '_fixed$1'), text: fix846(file.text, id), checked: false })}>Send the corrected file (demo)</BusyButton>
+                    <BusyButton className="btn" busyText="Reading the new file in /in…" ms={1100} onClick={() => setFile({ name: file.name.replace(/(\.\w+)?$/, '_fixed$1'), text: fix846(file.text, id, version), checked: false })}>Send the corrected file (demo)</BusyButton>
                     <button className="btn quiet small" onClick={() => setFile(null)}>Upload a different file</button>
                   </div>
                 </>
               ) : (
                 <>
-                  <p className="ok-line"><Check size={14} /> {file.name} passed every check. Flxpoint would read {result.items.length} items.</p>
+                  <p className="ok-line"><Check size={14} /> {file.name} passed every check. Flxpoint would read {result.items.length} items, and a 997 accepting it is in /out.</p>
                   <div className="table-wrap">
                     <table className="data">
                       <thead><tr><th>SKU</th><th>UPC</th><th>Product</th><th className="num">Your price to us</th><th className="num">Units</th></tr></thead>
@@ -209,14 +213,14 @@ export function EdiPath({ flow, onBack, onDone, withOrders = true, withTracking 
       {clean && (!needsPricing || pricing) && exchangeDone && (
         <div className={`issue ${liveOk ? 'resolved' : 'check'}`}>
           <div className="row" style={{ justifyContent: 'space-between' }}><h3>{withOrders ? '5. Go live together' : '4. Go live together'}</h3>{liveOk && <span className="pill ok">Confirmed</span>}</div>
-          <p>When Coastline approves, both sides switch ISA15 from T to P on the same day. Clear any test files out of /in first{withOrders ? ', then watch the first real order go 850 → 855 → 856 → 810' : ''}. Stock updates by 846 at least once a day, hourly is best.{!withOrders && ' Orders and tracking go the way you chose in your mix, not by EDI.'}</p>
+          <p>When Coastline approves, both sides switch ISA15 from T to P on the same day. Clear any test files out of /in first{withOrders ? ', then watch the first real order go 850 → 855 → 856 → 810' : ''}. Send an 846 at least {supplier.req.frequency.toLowerCase()}, as Coastline asked; hourly is best.{!withOrders && ' Orders and tracking go the way you chose in your mix, not by EDI.'}</p>
           {!liveOk && <button className="btn small" onClick={() => setLiveOk(true)}>Got it</button>}
         </div>
       )}
 
       <div className="footer-bar">
         <button className="btn quiet" onClick={onBack}>Back</button>
-        <button className="btn" disabled={!ready} onClick={() => onDone(result!.items.length, 'Every hour')}>Continue</button>
+        <button className="btn" disabled={!ready} onClick={() => onDone(result!.items.length, 'Every hour', pricing === 'catalog' ? 'Retail price and MAP still to come in your catalog file (/in/catalog)' : undefined)}>Continue</button>
       </div>
       {handoff.modal}
     </section>

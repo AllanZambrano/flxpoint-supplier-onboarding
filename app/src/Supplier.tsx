@@ -156,7 +156,7 @@ export function SupplierFlow({ supplier, update, notify, mail, openGuide }: Omit
             setWhere(w ?? '')
             go(4)
           }} />}
-          {step === 3 && path === 'edi' && <EdiPath flow={flow} onBack={() => go(2)} onDone={(n, f) => { setProducts(n); setFrequency(f); go(4) }} />}
+          {step === 3 && path === 'edi' && <EdiPath flow={flow} onBack={() => go(2)} onDone={(n, f, note) => { setProducts(n); setFrequency(f); setWhere(note ?? ''); go(4) }} />}
           {step === 3 && path === 'api' && <ApiPath flow={flow} onBack={() => go(2)} onDone={(n, f) => { setProducts(n); setFrequency(f); go(4) }} />}
           {step === 3 && path === 'mixed' && <MixedPath flow={flow} onBack={() => go(2)} initial={mix} onDone={(n, f, m) => { setProducts(n); setFrequency(f); setMix(m); go(4, m) }} />}
 
@@ -171,7 +171,7 @@ export function SupplierFlow({ supplier, update, notify, mail, openGuide }: Omit
               <div className="card">
                 <table className="data" style={{ fontSize: 14 }}>
                   <tbody>
-                    <tr><td className="muted" style={{ width: 170 }}>Products</td><td>{products} products with price to Coastline, retail price and quantity</td></tr>
+                    <tr><td className="muted" style={{ width: 170 }}>Products</td><td>{products} products with price to Coastline{where.startsWith('Retail price and MAP still') ? ' and quantity (retail price and MAP to come)' : ', retail price and quantity'}</td></tr>
                     <tr><td className="muted">Connected by</td><td>{PATHS.find((p) => p.key === path)!.title}{where && <span className="muted"> · {where}</span>}</td></tr>
                     <tr><td className="muted">Shipping</td><td>{orders.shipping}</td></tr>
                     {CONTACT_ROLES.map(([k, label]) => <tr key={k}><td className="muted">{label}</td><td>{contacts[k].name}, {contacts[k].email}</td></tr>)}
@@ -187,7 +187,7 @@ export function SupplierFlow({ supplier, update, notify, mail, openGuide }: Omit
                   setStep(6)
                   const mins = Math.max(1, Math.round((end - (startedAt ?? end)) / 60000))
                   update(supplier.id, { step: 6, status: 'ready for review', waitingOn: 'You', path, mix: path === 'mixed' ? final ?? undefined : undefined, business: business as Business, productCount: products, minutes: mins, jobs: jobs.map(({ name, how, when }) => ({ name, how, when })), lastActivity: `Sent for review just now · took ${mins} min` })
-                  mail(sentMail({ ...supplier, business: business as Business }, mins))
+                  mail(sentMail({ ...supplier, business: business as Business }, mins, where.startsWith('Retail price and MAP still') ? where : undefined))
                   notify('Sent to Coastline')
                 }}>Send to Coastline</BusyButton>
               </div>

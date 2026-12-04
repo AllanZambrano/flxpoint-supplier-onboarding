@@ -18,5 +18,6 @@ test('the corrected Summit file passes and keeps all 5 items', async () => {
   expect(r.issues).toEqual([])
   expect(r.items).toHaveLength(5)
   expect(r.testMode).toBe(true)
+  expect(r.version).toBe('004010VICS') // GS08 follows the version picked on the page
   expect(r.lines.find((l) => l.startsWith('SE*'))).toBe(`SE*${r.lines.findIndex((l) => l.startsWith('SE*')) - r.lines.findIndex((l) => l.startsWith('ST*')) + 1}*0001`)
 })

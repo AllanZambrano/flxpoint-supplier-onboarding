@@ -29,7 +29,7 @@ export function read846(text: string): Edi846 {
   lines.forEach((l, i) => {
     const s = seg(l)
     const n = i + 1
-    if (s[0] === 'BIA' && s[2] !== 'MM') add(n, 'FLX-846-BIA', 'warn', `BIA02 is “${s[2]}”; Flxpoint expects “MM”.`, 'Set BIA02 to MM.')
+    if (s[0] === 'BIA' && s[2] !== 'MM') add(n, 'FLX-846-BIA', 'warn', `BIA02 is “${s[2]}”; Flxpoint expects “MM”.`, 'Set BIA02 to MM. Flxpoint’s 846 guide asks for MM; other partners may accept DD.')
     if (s[0] === 'LIN') {
       if (item && item.qty == null) add(loopAt, 'FLX-846-006', 'error', `Item ${item.sku} has no quantity line.`, 'Add one QTY*33*<units>*EA line after each item.')
       const id = (q: string) => { const k = s.indexOf(q); return k > 0 ? s[k + 1] : '' }
@@ -43,7 +43,7 @@ export function read846(text: string): Edi846 {
     else if (s[0] === 'QTY' && item) {
       if (s[1] !== '33') add(n, 'FLX-846-QTY', 'error', `Quantity qualifier is ${s[1]}, not 33.`, 'Use QTY*33 for units available.')
       item.qty = Number.isInteger(Number(s[2])) ? Number(s[2]) : null
-    } else if (s[0] === 'CTT') add(n, 'FLX-846-005', 'error', 'The file has a CTT totals line, which Flxpoint rejects in an 846.', 'Remove the CTT line before SE.')
+    } else if (s[0] === 'CTT') add(n, 'FLX-846-005', 'error', 'The file has a CTT totals line, which Flxpoint rejects in an 846.', 'Remove the CTT line before SE. This is Flxpoint’s rule, not X12’s: the standard allows CTT in an 846, but Flxpoint’s parser rejects it.')
     else if (item && !LOOP.includes(s[0]) && !['SE', 'GE', 'IEA'].includes(s[0]))
       add(n, 'FLX-846-008', 'error', `Line ${n} (${s[0]}) sits inside the item list, and Flxpoint doesn’t read it, so the whole file is rejected.`, `Remove the ${s[0]} line under ${item.sku}. Restock dates can go in your product file instead.`)
   })
@@ -60,13 +60,13 @@ export const pad15 = (id: string) => id.toUpperCase().slice(0, 15).padEnd(15, ' 
  * What the supplier's EDI team would send after fixing everything read846 flagged (demo "corrected file").
  * Drops rejected segments, fixes BIA02, marks the file as test (T), sets the sender ID, and recounts SE01.
  */
-export function fix846(text: string, sender: string): string {
+export function fix846(text: string, sender: string, version = '004010VICS'): string {
   const r = read846(text)
   const drop = new Set(r.issues.filter((i) => i.code === 'FLX-846-005' || i.code === 'FLX-846-008').map((i) => i.line))
   const lines = r.lines.filter((_, i) => !drop.has(i + 1)).map((l) => {
     const s = l.split('*')
     if (s[0] === 'ISA') { s[6] = pad15(sender); s[8] = pad15('FLXPOINT'); s[15] = 'T' }
-    if (s[0] === 'GS') s[2] = sender.toUpperCase()
+    if (s[0] === 'GS') { s[2] = sender.toUpperCase(); s[8] = version }
     if (s[0] === 'BIA') s[2] = 'MM'
     return s.join('*')
   })

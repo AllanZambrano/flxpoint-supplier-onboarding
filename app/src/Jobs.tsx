@@ -34,14 +34,14 @@ export function jobsFor(setup: PathKey | Mix, frequency: string, products: numbe
       what: 'Each Coastline order, with the shopper’s address',
       how: ordersHow ?? (o === 'shopify' ? 'Created in your Shopify admin' : o === 'email' ? 'Emailed to you as each order comes in' : 'A file in your /orders folder'),
       when: o === 'shopify' || o === 'email' ? 'As soon as a shopper orders' : o === 'api' ? 'Every few minutes (you poll)' : 'Every hour',
-      test: o === 'shopify' ? 'Test order CL-TEST-001 showed up in your Shopify admin' : o === 'api' ? 'Your poller picked up and acknowledged CL-TEST-FR-001' : o === 'edi' ? 'Test 850 CL-TEST-001 landed in /out; your 997 and 855 came back' : o === 'email' ? 'Test order CL-TEST-001 reached your orders inbox' : 'Test order CL-TEST-001 landed in /orders',
+      test: o === 'shopify' ? 'Test order CL-TEST-001 showed up in your Shopify admin' : o === 'api' ? 'Your poller picked up and acknowledged CL-TEST-FR-001' : o === 'edi' ? 'Test 850 CL-TEST-850-001 landed in /out; your 997 and 855 came back' : o === 'email' ? 'Test order CL-TEST-001 reached your orders inbox' : 'Test order CL-TEST-001 landed in /orders',
     },
     {
       key: 'tracking', name: 'Tracking back', flx: 'Get Shipments',
       what: 'Carrier and tracking number for each order',
       how: trackingHow ?? (t === 'shopify' ? 'When you mark an order fulfilled' : t === 'web' ? 'You type it on a Coastline web page' : t === 'email' ? 'Your tracking file, emailed to Coastline' : 'Your file in /tracking'),
       when: t === 'shopify' ? 'Within minutes of fulfilling' : t === 'api' || t === 'web' || t === 'email' ? 'As soon as you send it' : 'Every hour',
-      test: t === 'api' ? 'POST /shipments for CL-TEST-FR-001 brought tracking back' : t === 'edi' ? 'Your 856 for CL-TEST-001 brought tracking back' : t === 'email' ? `Your emailed tracking file for ${o === 'api' ? 'CL-TEST-FR-001' : 'CL-TEST-001'} was read` : `Tracking for ${o === 'api' ? 'CL-TEST-FR-001' : 'CL-TEST-001'} came back to Coastline`,
+      test: t === 'api' ? 'POST /shipments for CL-TEST-FR-001 brought tracking back' : t === 'edi' ? 'Your 856 for CL-TEST-850-001 brought tracking back' : t === 'email' ? `Your emailed tracking file for ${o === 'api' ? 'CL-TEST-FR-001' : 'CL-TEST-001'} was read` : `Tracking for ${o === 'api' ? 'CL-TEST-FR-001' : 'CL-TEST-001'} came back to Coastline`,
     },
   ]
 }

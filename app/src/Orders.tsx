@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { PathKey, Supplier } from './lib/data'
-import { download } from './ui'
+import { Check, download } from './ui'
 import { AUTO, mixOf, trackingInbox, type Mix } from './lib/mix'
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']
@@ -115,7 +115,7 @@ function Confirm({ title, body, done, onConfirm }: { title: string; body: string
     <div className={`issue ${done ? 'resolved' : 'check'}`}>
       <div className="row" style={{ justifyContent: 'space-between' }}><h3>{title}</h3>{done && <span className="pill ok">Confirmed</span>}</div>
       <p>{body}</p>
-      {!done && <button className="btn small" onClick={onConfirm}>Got it</button>}
+      {done ? <p className="ok-line small-text" style={{ minHeight: 30 }}><Check size={12} /> Confirmed</p> : <button className="btn small" onClick={onConfirm}>Got it</button>}
     </div>
   )
 }
