@@ -9,6 +9,9 @@ export interface Requirements {
   handlingDays: number
 }
 
+/** The optional business step. `terms` other than Coastline's Net 30 is a request Dana answers at approval. */
+export interface Business { terms: 'Net 30' | 'Net 45' | 'Net 60'; w9: string; returns: 'standard' | 'defective' | 'none' }
+
 export interface JobSummary { name: string; how: string; when: string }
 
 export interface Supplier {
@@ -29,6 +32,7 @@ export interface Supplier {
   jobs?: JobSummary[]
   /** Per-job ways when the supplier picked Mixed. */
   mix?: import('./mix').Mix
+  business?: Business
   req: Requirements
 }
 
@@ -44,7 +48,7 @@ export const SEED: Supplier[] = [
   { id: 'saltmarsh', name: 'Saltmarsh Candle Co.', contact: 'Jenna Morales', email: 'jenna@saltmarsh-example.com', step: 0, waitingOn: 'Jenna Morales', lastActivity: 'Invited today', stalled: false, status: 'invited', req: DEFAULT_REQ },
   { id: 'ridgeline', name: 'Ridgeline Distribution', contact: 'Marcus Webb (sales)', email: 'marcus@ridgeline-example.com', step: 0, waitingOn: 'Marcus Webb', lastActivity: 'Invited today', stalled: false, status: 'invited', req: DEFAULT_REQ },
   { id: 'summit', name: 'Summit National', contact: 'EDI team', email: 'edi@summit-example.com', path: 'edi', step: 3, waitingOn: 'Summit EDI team', lastActivity: '4 days ago · reminded twice', stalled: true, status: 'in progress', req: DEFAULT_REQ },
-  { id: 'harbor', name: 'Harbor Linen Works', contact: 'Ana Ortiz', email: 'ana@harbor-example.com', path: 'shopify', step: 6, waitingOn: 'You', lastActivity: 'Sent for review 1 hour ago · took 11 min', stalled: false, status: 'ready for review', productCount: 48, minutes: 11, req: DEFAULT_REQ },
+  { id: 'harbor', name: 'Harbor Linen Works', contact: 'Ana Ortiz', email: 'ana@harbor-example.com', path: 'shopify', step: 6, waitingOn: 'You', lastActivity: 'Sent for review 1 hour ago · took 11 min', stalled: false, status: 'ready for review', productCount: 48, minutes: 11, business: { terms: 'Net 45', w9: 'harbor-linen-works_w9_signed.pdf', returns: 'defective' }, req: DEFAULT_REQ },
   { id: 'northfork', name: 'Northfork Rug Co.', contact: 'Leah Park', email: 'leah@northfork-example.com', path: 'files', step: 3, waitingOn: 'Dev Patel (IT)', lastActivity: 'Leah sent the server details to Dev · 3 h ago', stalled: false, status: 'in progress', req: DEFAULT_REQ },
   { id: 'lumen', name: 'Lumen Glassworks', contact: 'Owen Hart', email: 'owen@lumen-example.com', path: 'shopify', step: 4, waitingOn: 'Owen Hart', lastActivity: 'Active 25 min ago', stalled: false, status: 'in progress', req: DEFAULT_REQ },
   { id: 'cedar', name: 'Cedar & Pine Goods', contact: 'Maya Chen', email: 'maya@cedarpine-example.com', step: 1, waitingOn: 'Maya Chen', lastActivity: 'Opened the link yesterday', stalled: false, status: 'in progress', req: DEFAULT_REQ },
@@ -119,5 +123,5 @@ export const PATHS: { key: PathKey; short: string; title: string; body: string }
   { key: 'files', short: 'Files (SFTP)', title: 'I keep products in a spreadsheet or file', body: 'Send a file on a schedule. We can host the folder for you, or use your server.' },
   { key: 'api', short: 'API', title: 'My team builds to APIs', body: 'Your developers connect straight to Flxpoint.' },
   { key: 'edi', short: 'EDI', title: 'We trade by EDI', body: 'Your EDI team exchanges standard X12 documents with us.' },
-  { key: 'mixed', short: 'Mixed', title: 'A mix of these', body: 'A different way per job, like your catalog as a file and stock by API.' },
+  { key: 'mixed', short: 'Mixed', title: 'A mix of these', body: 'A different way per job, like stock by API and tracking by an emailed file.' },
 ]

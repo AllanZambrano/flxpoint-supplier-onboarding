@@ -16,6 +16,7 @@ const JOBS: [JobKey, string, string][] = [
 const NOUN: Record<JobKey, string> = { catalog: 'your catalog', stock: 'price and quantity', orders: 'Coastline’s orders', tracking: 'tracking back' }
 
 const COMMON: [string, Mix][] = [
+  ['Stock by API, tracking by emailed file', { catalog: 'api', stock: 'api', orders: 'api', tracking: 'email' }],
   ['Catalog file, stock by API', { catalog: 'files', stock: 'api', orders: 'files', tracking: 'files' }],
   ['Catalog file, stock and orders by EDI', { catalog: 'files', stock: 'edi', orders: 'edi', tracking: 'edi' }],
   ['Shopify, orders by email', { catalog: 'shopify', stock: 'shopify', orders: 'email', tracking: 'web' }],

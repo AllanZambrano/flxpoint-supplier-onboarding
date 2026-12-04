@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { PathKey, Supplier } from './lib/data'
 import { download } from './ui'
-import { AUTO, mixOf, type Mix } from './lib/mix'
+import { AUTO, mixOf, trackingInbox, type Mix } from './lib/mix'
 
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri']
 const CARRIERS = ['USPS', 'UPS', 'FedEx', 'DHL']
@@ -19,7 +19,7 @@ export function OrdersStep({ setup, supplier, onBack, onDone }: { setup: PathKey
   const oAuto = AUTO(m.orders), tAuto = AUTO(m.tracking)
   const mixed = typeof setup !== 'string'
   const [orders, setOrders] = useState(m.orders === 'email' ? 'email' : 'folder')
-  const [tracking, setTracking] = useState(m.tracking === 'web' ? 'web' : 'folder')
+  const [tracking, setTracking] = useState(m.tracking === 'web' ? 'web' : m.tracking === 'email' ? 'email' : 'folder')
   const [okOrders, setOkOrders] = useState(false)
   const [okTracking, setOkTracking] = useState(false)
   const [carriers, setCarriers] = useState<string[]>([])
@@ -31,7 +31,7 @@ export function OrdersStep({ setup, supplier, onBack, onDone }: { setup: PathKey
   const ORDERS = { api: 'Your code polls GET /fulfillment-requests and acknowledges each one', edi: 'An 850 purchase order in /out, checked hourly', shopify: 'Created in your Shopify admin, tagged "Coastline Living"' } as Record<string, string>
   const TRACKING = { api: 'Your code sends POST /shipments when an order ships', edi: 'Your 856 ship notice in /in, read hourly', shopify: 'Automatic when you mark an order fulfilled in Shopify' } as Record<string, string>
   const ordersText = ORDERS[m.orders] ?? (orders === 'folder' ? 'A file in your /orders folder, every hour' : 'Emailed to you as each order comes in')
-  const trackingText = TRACKING[m.tracking] ?? (tracking === 'folder' ? 'You drop a tracking file in /tracking; we read it every hour' : 'You add tracking on a Coastline web page')
+  const trackingText = TRACKING[m.tracking] ?? (tracking === 'folder' ? 'You drop a tracking file in /tracking; we read it every hour' : tracking === 'email' ? `You email a tracking file to ${trackingInbox(supplier.id)}; we read it as it arrives` : 'You add tracking on a Coastline web page')
   const ready = (!oAuto || okOrders) && (!tAuto || okTracking) && carriers.length > 0 && days.length > 0 && wait <= limit
 
   return (
@@ -66,11 +66,18 @@ export function OrdersStep({ setup, supplier, onBack, onDone }: { setup: PathKey
       {!tAuto && (
         <div className="card stack">
           <h2>Sending tracking back</h2>
-          <div className="choices two">
+          <div className="choices three">
             <button className="choice" aria-pressed={tracking === 'folder'} onClick={() => setTracking('folder')}><b>A tracking file in our folder</b><span>Drop it in /tracking. We read it every hour.</span></button>
+            <button className="choice" aria-pressed={tracking === 'email'} onClick={() => setTracking('email')}><b>Email us a tracking file</b><span>Attach the file to an email. No folder to log in to.</span></button>
             <button className="choice" aria-pressed={tracking === 'web'} onClick={() => setTracking('web')}><b>Type it on a web page</b><span>For a handful of orders a day.</span></button>
           </div>
-          {tracking === 'folder' && (
+          {tracking === 'email' && (
+            <div className="stack" style={{ gap: 6 }}>
+              <p className="small-text">Send to <code>{trackingInbox(supplier.id)}</code> <button className="btn quiet small" onClick={() => navigator.clipboard?.writeText(trackingInbox(supplier.id))}>Copy</button></p>
+              <p className="small-text muted">Attach a CSV or Excel file with the same columns as the template. Send it from {supplier.email} or another contact you listed; mail from anyone else is ignored, so a stranger can’t mark Coastline’s orders shipped.</p>
+            </div>
+          )}
+          {(tracking === 'folder' || tracking === 'email') && (
             <p className="small-text muted">Columns: Order ID, Tracking number, Carrier, Ship date.{' '}
               <button className="btn quiet small" onClick={() => download('coastline-tracking-template.csv', 'Order ID,Tracking number,Carrier,Ship date\nCL-100231,9400111899223344556677,USPS,2026-12-04\n')}>Download the tracking template</button>
             </p>
@@ -97,7 +104,7 @@ export function OrdersStep({ setup, supplier, onBack, onDone }: { setup: PathKey
 
       <div className="footer-bar">
         <button className="btn quiet" onClick={onBack}>Back</button>
-        <button className="btn" disabled={!ready} onClick={() => onDone({ ways: { orders: oAuto ? m.orders : orders === 'email' ? 'email' : 'files', tracking: tAuto ? m.tracking : tracking === 'web' ? 'web' : 'files' }, orders: ordersText, tracking: trackingText, shipping: `${carriers.join(', ')}, ships ${[...days].sort((a, b) => a - b).map((d) => DAYS[d]).join(', ')} (within ${wait} business day${wait > 1 ? 's' : ''})` })}>Confirm and continue</button>
+        <button className="btn" disabled={!ready} onClick={() => onDone({ ways: { orders: oAuto ? m.orders : orders === 'email' ? 'email' : 'files', tracking: tAuto ? m.tracking : tracking === 'web' ? 'web' : tracking === 'email' ? 'email' : 'files' }, orders: ordersText, tracking: trackingText, shipping: `${carriers.join(', ')}, ships ${[...days].sort((a, b) => a - b).map((d) => DAYS[d]).join(', ')} (within ${wait} business day${wait > 1 ? 's' : ''})` })}>Confirm and continue</button>
       </div>
     </section>
   )

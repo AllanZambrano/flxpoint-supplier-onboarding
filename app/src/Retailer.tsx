@@ -1,3 +1,4 @@
+import { COASTLINE_TERMS, RETURNS } from './Business'
 import { connectionLabel } from './lib/mix'
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { DEFAULT_REQ, PATHS, REQUIRED_ALWAYS, type Activity, type Supplier } from './lib/data'
@@ -303,7 +304,22 @@ function ReviewSummary({ s }: { s: Supplier }) {
           <tbody>{jobs.map((j) => <tr key={j.name}><td><b>{j.name}</b></td><td>{j.how}</td><td>{j.when}</td><td><span className="pill ok">Tested</span></td></tr>)}</tbody>
         </table>
       </div>
-      <p className="small-text muted">Every check passed in the supplier's flow, and a test order went through all four jobs. There are no open questions.</p>
+      {s.business && (
+        <div className="table-wrap">
+          <table className="data">
+            <thead><tr><th>Business</th><th>Their answer</th><th /></tr></thead>
+            <tbody>
+              <tr><td><b>Payment terms</b></td><td>{s.business.terms}{s.business.terms !== COASTLINE_TERMS && <span className="small-text muted"> · your standard is {COASTLINE_TERMS}</span>}</td>
+                <td>{s.business.terms === COASTLINE_TERMS ? <span className="pill ok">Standard</span> : <span className="pill warn">Asked for {s.business.terms}</span>}</td></tr>
+              <tr><td><b>W-9</b></td><td>{s.business.w9}</td><td><span className="pill ok">On file</span></td></tr>
+              <tr><td><b>Returns</b></td><td>{RETURNS[s.business.returns]}</td><td /></tr>
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="small-text muted">Every check passed in the supplier's flow, and a test order went through all four jobs. {s.business && s.business.terms !== COASTLINE_TERMS
+        ? `One thing to decide: they asked for ${s.business.terms} instead of ${COASTLINE_TERMS}. Approving accepts it; to say no, message them before approving.`
+        : 'There are no open questions.'}</p>
     </div>
   )
 }

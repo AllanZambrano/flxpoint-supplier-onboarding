@@ -2,11 +2,12 @@ import { HelpPanel } from './Help'
 import { EdiPath } from './Edi'
 import { ApiPath } from './Api'
 import { useEffect, useRef, useState } from 'react'
-import { PATHS, type PathKey, type Supplier } from './lib/data'
+import { PATHS, type Business, type PathKey, type Supplier } from './lib/data'
 import { FIELDS } from './lib/feed'
 import { FilesPath } from './Files'
 import { ShopifyPath } from './Shopify'
 import { MixedPath } from './Mixed'
+import { BusinessCard } from './Business'
 import { mixOf, type Mix } from './lib/mix'
 import { OrdersStep } from './Orders'
 import { JobsCard, jobsFor } from './Jobs'
@@ -41,6 +42,8 @@ export function SupplierFlow({ supplier, update, notify, openGuide }: Omit<Flow,
   const [saving, setSaving] = useState('')
   const [frequency, setFrequency] = useState('')
   const [mix, setMix] = useState<Mix | null>(null)
+  const [business, setBusiness] = useState<Partial<Business>>({})
+  const businessDone = !!business.terms && !!business.w9 && !!business.returns
   const setup = path === 'mixed' && mix ? mix : path
   const [jobsTested, setJobsTested] = useState(false)
   const me = { name: supplier.contact.replace(/ \(.*\)/, ''), email: supplier.email }
@@ -151,8 +154,9 @@ export function SupplierFlow({ supplier, update, notify, openGuide }: Omit<Flow,
           {step === 5 && orders && (
             <section className="stack">
               <h1>Review and send to Coastline</h1>
-              <p className="lede">Run one test of the four jobs below. Once they pass and you send it, Coastline switches you on. There's nothing else to answer.</p>
+              <p className="lede">Run one test of the four jobs below and answer three business questions. Once you send it, Coastline switches you on. Nothing gets asked again by email.</p>
               <JobsCard jobs={jobs} tested={jobsTested} onTested={() => setJobsTested(true)} />
+              <BusinessCard supplier={supplier} value={business} onChange={setBusiness} />
               <div className="card">
                 <table className="data" style={{ fontSize: 14 }}>
                   <tbody>
@@ -165,12 +169,12 @@ export function SupplierFlow({ supplier, update, notify, openGuide }: Omit<Flow,
               </div>
               <div className="footer-bar">
                 <button className="btn quiet" onClick={() => go(4)}>Back</button>
-                <BusyButton className="btn" disabled={!jobsTested} title={jobsTested ? undefined : 'Test the 4 jobs first'} busyText="Sending to Coastline…" ms={1400} onClick={() => {
+                <BusyButton className="btn" disabled={!jobsTested || !businessDone} title={!jobsTested ? 'Test the 4 jobs first' : !businessDone ? 'Answer the business details first' : undefined} busyText="Sending to Coastline…" ms={1400} onClick={() => {
                   const end = Date.now()
                   setFinishedAt(end)
                   setStep(6)
                   const mins = Math.max(1, Math.round((end - (startedAt ?? end)) / 60000))
-                  update(supplier.id, { step: 6, status: 'ready for review', waitingOn: 'You', path, mix: path === 'mixed' ? final ?? undefined : undefined, productCount: products, minutes: mins, jobs: jobs.map(({ name, how, when }) => ({ name, how, when })), lastActivity: `Sent for review just now · took ${mins} min` })
+                  update(supplier.id, { step: 6, status: 'ready for review', waitingOn: 'You', path, mix: path === 'mixed' ? final ?? undefined : undefined, business: business as Business, productCount: products, minutes: mins, jobs: jobs.map(({ name, how, when }) => ({ name, how, when })), lastActivity: `Sent for review just now · took ${mins} min` })
                   notify('Sent to Coastline')
                 }}>Send to Coastline</BusyButton>
               </div>

@@ -102,6 +102,7 @@ table.data .num { text-align: right; font-variant-numeric: tabular-nums; }
 /* choice cards */
 .choices { display: grid; gap: 10px; }
 .choices.two { grid-template-columns: 1fr 1fr; }
+.choices.three { grid-template-columns: repeat(3, 1fr); }
 .choice { text-align: left; background: #fff; border: 1.5px solid var(--line); border-radius: 12px; padding: 14px 16px; cursor: pointer; display: block; width: 100%; }
 .choice:hover { border-color: var(--ink-2); }
 .choice[aria-pressed='true'] { border-color: var(--brand); background: var(--brand-soft); }
@@ -532,7 +533,7 @@ th:nth-last-child(-n+2) .tip.wide { left: auto; right: 0; }
   .topnav { border-left: none; padding-left: 0; }
   .appbar { flex-wrap: wrap; }
   .card { padding: 18px 16px; }
-  .grid2, .grid3, .choices.two, .jobs { grid-template-columns: 1fr; }
+  .grid2, .grid3, .choices.two, .choices.three, .jobs { grid-template-columns: 1fr; }
   .done-list { grid-template-columns: 1fr; gap: 8px; }
   .map-row { grid-template-columns: 1fr auto; }
   .map-row select { grid-column: 1 / -1; grid-row: 2; }
@@ -566,7 +567,7 @@ th:nth-last-child(-n+2) .tip.wide { left: auto; right: 0; }
 .mix-row > div:first-child { display: grid; gap: 2px; }
 .mix-row .row { justify-content: flex-end; }
 .mix-row .chip[aria-disabled='true'] { opacity: .4; cursor: not-allowed; text-decoration: line-through; text-decoration-thickness: 1px; }
-.mix-row .chip[aria-checked='true'] { background: var(--brand); border-color: var(--brand); color: #fff; }
+.chip[aria-checked='true'] { background: var(--brand); border-color: var(--brand); color: #fff; }
 .mix-row .tipwrap:focus-within > .tip { display: block; }
 .mix-steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
 .mix-banner { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 0; }

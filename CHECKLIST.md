@@ -29,7 +29,7 @@
 | 3.2 | **Shopify** completo: instala la app | ✅ | |
 | 3.3 | API | ✅ | Flujo completo: token (se muestra una vez, handoff a dev), push con errores reales, poll + acknowledge, tracking con error de SKU, go live |
 | 3.4 | EDI | ✅ | Completo (bonus) |
-| 3.5 | Mixed | ✅ | Un método por job con reglas (EDI no puede ser catálogo, tracking sigue a orders, etc.), opciones bloqueadas explican por qué, luego corre cada conexión en orden (p. ej. File → API) sin pedir pasos que no aplican. Dashboard muestra "Mixed (File + API)"; supplier live de ejemplo: Marlow Candle Co. |
+| 3.5 | Mixed | ✅ | Un método por job con reglas (EDI no puede ser catálogo, tracking sigue a orders, etc.), opciones bloqueadas explican por qué, luego corre cada conexión en orden (p. ej. File → API) sin pedir pasos que no aplican. Incluye el ejemplo exacto del brief (inventario por API, tracking por CSV enviado por email, solo de contactos registrados). Dashboard muestra "Mixed (File + API)"; supplier live de ejemplo: Marlow Candle Co. |
 | 3.6 | *Bonus:* construir API/EDI/Mixed completos | ✅ | API, EDI y Mixed completos |
 
 ## 4. Lo que el flujo debe manejar
@@ -42,13 +42,13 @@
 | 4.4 | Supplier da **feed de ejemplo** | ✅ | Archivo o lista de precios |
 | 4.5 | Supplier da **envío** | ✅ | Paqueterías y días |
 | 4.6 | Supplier da **política MAP** | ✅ | Shopify: leída de la nota; archivos: pregunta en la lista de arreglos |
-| 4.7 | **Jobs**: importar catálogo, actualizar precio/cantidad, órdenes salen, tracking regresa | 🟡 | Todo existe, pero nunca se muestra como "estos son tus 4 jobs" en un lugar |
+| 4.7 | **Jobs**: importar catálogo, actualizar precio/cantidad, órdenes salen, tracking regresa | ✅ | Paso 5: tarjeta "The 4 jobs Coastline will run" con cómo/cuándo de cada uno y prueba de los 4; el drawer de Dana los muestra igual |
 | 4.8 | **Mapeo auto-sugerido con preview** | ✅ | |
 | 4.9 | Validación en lenguaje simple: **archivo malo, columnas faltantes, credenciales malas** | ✅ | Los tres |
 | 4.10 | **Hand-offs** del supplier | ✅ | Ambos flujos |
-| 4.11 | **Recordatorios** cuando el supplier se atora | 🟡 | Botón manual + texto de recordatorio automático; el automático no se ve pasar |
+| 4.11 | **Recordatorios** cuando el supplier se atora | ✅ | Botón "Send reminder" + recordatorios automáticos a los 2 días, visibles en la actividad de Summit ("Automatic reminder sent…") |
 | 4.12 | **Vista de estado** del reseller | ✅ | Dashboard: KPIs, pipeline por etapa, atención, actividad, tabla con filtros |
-| 4.13 | *Opcional:* paso de negocio (términos de pago, W-9, devoluciones) | ❌ | Lo cortamos del MVP |
+| 4.13 | *Opcional:* paso de negocio (términos de pago, W-9, devoluciones) | ✅ | Tarjeta "Business details" en el paso 5: términos de pago (Net 30 estándar; pedir Net 45/60 llega marcado a Dana), W-9 (PDF o foto, rechaza otros archivos, nota de seguridad: nunca por email) y política de devoluciones. Dana lo ve en su review con "Asked for Net 45" y qué implica aprobar |
 
 ## 5. Fuera de alcance (solo cumplir la nota)
 

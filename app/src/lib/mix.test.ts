@@ -15,6 +15,11 @@ describe('mix rules', () => {
     expect(blocked('tracking', 'api', m)).toBeTruthy()
     expect(blocked('tracking', 'api', { ...m, orders: 'api' })).toBe('')
   })
+  it('allows the brief’s example: stock by API, tracking by an emailed file', () => {
+    const brief: Mix = { catalog: 'api', stock: 'api', orders: 'api', tracking: 'email' }
+    expect((['catalog', 'stock', 'orders', 'tracking'] as const).map((j) => blocked(j, brief[j], brief))).toEqual(['', '', '', ''])
+    expect(connections(brief)).toEqual(['api'])
+  })
   it('settles jobs that a change made invalid, and lists each connection once', () => {
     const s = settle({ catalog: 'files', stock: 'edi', orders: 'api', tracking: 'api' })
     expect(s.orders).toBe('files')

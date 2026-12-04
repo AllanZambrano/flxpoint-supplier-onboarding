@@ -175,12 +175,12 @@ export function Resources({ focus, guide }: { focus?: string; guide?: { name: st
     mixed: (
         <section id="mixed">
           <h2>Mixed</h2>
-          <p>Each job can use its own method. A common mix: stock by API for speed, orders and tracking by file because the warehouse already works that way, or EDI orders with a catalog file for product details.</p>
+          <p>Each job can use its own method. A common mix: stock by API for speed and tracking by an emailed file because the warehouse already works that way; or orders and tracking by file, or EDI orders with a catalog file for product details.</p>
           <h3>How it works</h3>
           <ol className="doc-steps">
             <li>Pick one way for each of the four jobs: catalog, price and quantity, orders, tracking.</li>
             <li>The page lists the connections that mix needs (for example File, then API) and walks you through each one in turn.</li>
-            <li>Orders and tracking by file, email or web page need no connection of their own; you confirm them on the orders step.</li>
+            <li>Orders and tracking by file, email or web page need no connection of their own; you confirm them on the orders step. Emailed tracking files are only read from contacts you listed.</li>
           </ol>
           <h3>What can go with what</h3>
           <div className="table-wrap">
@@ -190,7 +190,7 @@ export function Resources({ focus, guide }: { focus?: string; guide?: { name: st
                 <tr><td><b>Catalog</b></td><td>Shopify, file, API</td><td>Not EDI: an 846 carries only item IDs and quantities, no names or prices.</td></tr>
                 <tr><td><b>Price and quantity</b></td><td>Same as the catalog, or API or EDI</td><td>A Shopify or file stock feed needs the catalog from the same place.</td></tr>
                 <tr><td><b>Orders</b></td><td>File, email, or a connection you already use</td><td>Orders by API, EDI or Shopify need your products or stock to connect that way.</td></tr>
-                <tr><td><b>Tracking</b></td><td>File, web page, or the way orders went out</td><td>Tracking by API, EDI or Shopify must follow orders sent that way, so the shipment points at the order.</td></tr>
+                <tr><td><b>Tracking</b></td><td>File, emailed file, web page, or the way orders went out</td><td>Tracking by API, EDI or Shopify must follow orders sent that way, so the shipment points at the order.</td></tr>
               </tbody>
             </table>
           </div>

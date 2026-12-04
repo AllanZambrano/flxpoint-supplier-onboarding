@@ -6,9 +6,11 @@ export interface Mix { catalog: Way; stock: Way; orders: Way; tracking: Way }
 export type JobKey = keyof Mix
 
 export const WAY_LABEL: Record<Way, string> = { shopify: 'Shopify', files: 'File', api: 'API', edi: 'EDI', email: 'Email', web: 'Web page' }
+/** Where a supplier emails tracking files; only mail from their registered contacts is read. */
+export const trackingInbox = (supplierId: string) => `tracking+${supplierId}@coastline-example.com`
 const CONNECT: Way[] = ['shopify', 'files', 'api', 'edi']
 /** The ways each job can use at all. Email and web are only for orders and tracking. */
-export const WAYS: Record<JobKey, Way[]> = { catalog: CONNECT, stock: CONNECT, orders: [...CONNECT, 'email'], tracking: [...CONNECT, 'web'] }
+export const WAYS: Record<JobKey, Way[]> = { catalog: CONNECT, stock: CONNECT, orders: [...CONNECT, 'email'], tracking: [...CONNECT, 'email', 'web'] }
 export const AUTO = (w: Way) => w === 'shopify' || w === 'api' || w === 'edi'
 
 /** A single-method setup is a mix where every job uses that method. */
