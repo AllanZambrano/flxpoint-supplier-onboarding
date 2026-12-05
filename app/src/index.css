@@ -203,7 +203,7 @@ button.kpi:focus-visible, .pipe-row:focus-visible, .strip-dot:focus-visible, .ta
 .tipwrap:hover > .tip, .tipwrap:focus > .tip { display: block; }
 .info { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; border: 1px solid currentColor; font: italic 600 10px/1 Georgia, serif; opacity: 0.55; cursor: help; margin-left: 2px; }
 .tipwrap:hover .info { opacity: 1; }
-.tip.wide { white-space: normal; width: 240px; font-weight: 400; font-family: var(--body); font-size: 12px; line-height: 1.45; text-align: left; letter-spacing: 0; text-transform: none; }
+.tip.wide { white-space: normal; word-break: normal; overflow-wrap: normal; width: 240px; font-weight: 400; font-family: var(--body); font-size: 12px; line-height: 1.45; text-align: left; letter-spacing: 0; text-transform: none; }
 th .tip.wide, .kpi .tip.wide { left: 0; transform: none; }
 th .tip.wide { bottom: auto; top: calc(100% + 8px); }
 th:nth-last-child(-n+2) .tip.wide { left: auto; right: 0; }
@@ -619,3 +619,7 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: var
 /* Claude's column suggestions: the reason sits under the row; money columns get a "Looks right" tick */
 .map-why { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: space-between; padding: 0 0 10px; margin-top: -4px; }
 .looks-right { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.raw-line.removed { color: #a3a9c4; text-decoration: line-through; cursor: help; }
+ul.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.handled summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.handled li { justify-content: space-between; align-items: center; font-size: 13px; }

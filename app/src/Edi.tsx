@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Upload } from './Engine'
-import { fix846, pad15, read846, test850, type Edi846, type EdiIssue } from './lib/edi'
+import { CLEANUPS, cleanFile, droppedData, fix846, handled, pad15, read846, test850, type Edi846, type EdiIssue } from './lib/edi'
 import type { Flow } from './Supplier'
 import { useHandoff } from './Handoff'
 import { BusyButton, Check, download, Progress, SecurityNote, Spinner, Tip } from './ui'
@@ -41,10 +41,13 @@ export function EdiPath({ flow, onBack, onDone, withOrders = true, withTracking 
   // 3. test 846
   const [file, setFile] = useState<{ name: string; text: string; checked: boolean } | null>(null)
   const result = file ? read846(file.text) : null
+  // Rules Coastline switched on for this supplier run first; what they handle isn't an error.
+  const rules = file && supplier.cleanups?.length ? cleanFile(file.text, supplier.cleanups).applied : []
+  const accepted = CLEANUPS.filter((c) => rules.some((a) => a.id === c.id))
   const issues: EdiIssue[] = result ? [
     ...(result.version && result.version !== version ? [{ line: 2, code: 'ENV-GS08', level: 'warn' as const, title: `GS08 says ${result.version}, but you picked ${version} above.`, fix: `Use the same version in both. Flxpoint prefers 004010VICS; change GS08, or change the version above.` }] : []),
     ...(result.sender && result.sender !== id ? [{ line: 1, code: 'ENV-ISA06', level: 'error' as const, title: `The file says it’s from “${result.sender}”, but you told us your ID is ${id}.`, fix: `Set ISA06 and GS02 to ${id}, or change the ID above if that’s the one you use.` }] : []),
-    ...result.issues,
+    ...result.issues.filter((i) => !handled(i, rules)),
   ] : []
   const clean = !!result && result.items.length > 0 && issues.length === 0
 
@@ -153,9 +156,10 @@ export function EdiPath({ flow, onBack, onDone, withOrders = true, withTracking 
               <dl className="facts edi-facts">
                 <div><dt>From</dt><dd className={result.sender === id ? '' : 'bad'}>{result.sender || '—'}</dd></div>
                 <div><dt>To</dt><dd className={result.receiver === 'FLXPOINT' ? '' : 'bad'}>{result.receiver || '—'}</dd></div>
-                <div><dt>Mode</dt><dd className={result.testMode ? '' : 'bad'}>{result.testMode ? 'Test' : 'Production'}</dd></div>
+                <div><dt>Mode</dt><dd className={result.testMode || accepted.some((c) => c.id === 'testflag') ? '' : 'bad'}>{result.testMode ? 'Test' : accepted.some((c) => c.id === 'testflag') ? 'Treated as test' : 'Production'}</dd></div>
                 <div><dt>Items</dt><dd>{result.items.length}</dd></div>
               </dl>
+              {accepted.length > 0 && <p className="muted small-text">Coastline accepts {accepted.length} of these as is: {accepted.map((c) => (c.drops ? droppedData(rules.filter((a) => a.id === c.id).map((a) => a.seg)) + ' lines' : c.short)).join(', ').replace('restock dates lines', 'restock date lines')}.</p>}
               {issues.length > 0 ? (
                 <>
                   <p className="err-line" role="alert">{issues.filter((i) => i.level === 'error').length} thing{issues.filter((i) => i.level === 'error').length === 1 ? '' : 's'} would get this file rejected, plus {issues.filter((i) => i.level === 'warn').length} to fix before going live. Hover a highlighted line to see why.</p>

@@ -1,4 +1,4 @@
-import { poss, termsMail, fixListMail, inviteMail, liveMail, newLinkMail, reminderMail, type Mail } from './lib/mail'
+import { poss, termsMail, fixListMail, cleanupMail, cleanupOffMail, inviteMail, liveMail, newLinkMail, reminderMail, type Mail } from './lib/mail'
 import { COASTLINE_TERMS, RETURNS } from './Business'
 import { connectionLabel } from './lib/mix'
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react'
@@ -7,6 +7,7 @@ import { FIELDS, type FieldKey } from './lib/feed'
 import { jobsFor } from './Jobs'
 import { BusyButton, Lock, Modal, SecurityNote, Tip } from './ui'
 import { AccountDrawer } from './Account'
+import { CLEANUPS } from './lib/edi'
 
 const STAGES = ['Invited', 'Getting started', 'Connecting products', 'Orders and testing', 'Your review', 'Live']
 
@@ -218,6 +219,18 @@ export function Retailer({ suppliers, setSuppliers, update, activity, log, openA
       {viewing && (
         <AccountDrawer key={viewing.id} s={viewing}
           onLink={(on) => { if (on) mail(newLinkMail(viewing)); update(viewing.id, { linkActive: on, lastActivity: on ? 'New setup link sent just now' : 'Setup link turned off just now' }); notify(on ? `New setup link sent to ${viewing.contact}` : `${poss(viewing.name)} setup link is off`) }}
+          onCleanups={(next, left) => {
+            const prev = viewing.cleanups ?? []
+            const todo = (id: string) => CLEANUPS.find((r) => r.id === id)!.todo
+            const on = next.filter((x) => !prev.includes(x))
+            const off = prev.filter((x) => !next.includes(x))
+            // Once only the test order is left, the supplier stops being stalled; if a rule goes off and file problems come back, so does the stall.
+            const status = on.length && !left.length ? { stalled: false, lastActivity: 'File accepted as is · waiting on the test order reply' }
+              : off.length && left.length ? { stalled: true, lastActivity: 'File problems back · clean-up rule turned off' } : {}
+            setSuppliers((l) => l.map((x) => (x.id !== viewing.id ? x : { ...x, cleanups: next, ...status })))
+            if (on.length) { log(viewing.name, `had ${on.length} clean-up rule${on.length === 1 ? '' : 's'} turned on by Dana`); mail(cleanupMail(viewing, on.map(todo), left)); notify(`Clean-up rules on for ${viewing.name}`) }
+            else if (off.length) { log(viewing.name, `had “${off.map(todo).join('”, “')}” turned off by Dana`); if (left.length) mail(cleanupOffMail(viewing, left)); notify(`Clean-up rule off for ${viewing.name}`) }
+          }}
           onPause={(p) => { update(viewing.id, { paused: p, lastActivity: p ? 'Paused just now' : 'Resumed just now' }); notify(p ? `${viewing.name} is paused` : `${viewing.name} is live again`) }} tab={tab} onTab={(t) => openAccount(viewing.id, t)} stage={STAGES[stageOf(viewing)]} activity={activity} onClose={() => setViewId(null)} onMessage={(to, text) => { mail(fixListMail(viewing, to, text)); update(viewing.id, { lastActivity: `Fix list sent to ${to} just now`, nudged: true }); notify(`Message sent to ${to}`) }} actions={<>
           {viewing.status === 'ready for review' && <button className="btn small" onClick={() => setReviewing(viewing)}>Review and approve</button>}
           {(viewing.status === 'in progress' || viewing.status === 'invited') && viewing.linkActive !== false && <BusyButton className="btn secondary small" busyText="Sending…" ms={700} onClick={() => remind(viewing)}>Send reminder</BusyButton>}

@@ -28,6 +28,7 @@ export interface Supplier {
   productCount?: number
   minutes?: number // supplier minutes spent in the flow, once sent
   linkActive?: boolean // false once Coastline turns off the setup link
+  cleanups?: string[] // clean-up rules Coastline applies to this supplier's EDI files (ids from lib/edi CLEANUPS)
   paused?: boolean // live supplier with jobs switched off
   jobs?: JobSummary[]
   /** Per-job ways when the supplier picked Mixed. */

@@ -2,7 +2,8 @@ import { connectionLabel } from './lib/mix'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ACCOUNTS, type Account, type Issue, type Upload } from './lib/accounts'
 import { PATHS, type Activity, type Supplier } from './lib/data'
-import { read846, type Edi846 } from './lib/edi'
+import { CLEANUPS, cleanFile, droppedData, handled, read846, type Applied, type Edi846 } from './lib/edi'
+import { poss } from './lib/mail'
 import { FIELDS } from './lib/feed'
 import { jobsFor } from './Jobs'
 import { BusyButton, Modal, Spinner, Tip } from './ui'
@@ -13,7 +14,7 @@ type Tab = 'overview' | 'uploads' | 'issues' | 'activity'
 const EMPTY: Account = { connection: [], uploads: [], issues: [], timeline: [] }
 
 /** Slide-over with everything Coastline can see in one supplier's setup. */
-export function AccountDrawer({ s, stage, activity, onClose, actions, onMessage, tab: routeTab, onTab, onLink, onPause }: { s: Supplier; stage: string; activity: Activity[]; onClose: () => void; actions: React.ReactNode; onMessage: (to: string, text: string) => void; tab?: string; onTab: (t: Tab) => void; onLink: (on: boolean) => void; onPause: (paused: boolean) => void }) {
+export function AccountDrawer({ s, stage, activity, onClose, actions, onMessage, tab: routeTab, onTab, onLink, onPause, onCleanups }: { s: Supplier; stage: string; activity: Activity[]; onClose: () => void; actions: React.ReactNode; onMessage: (to: string, text: string) => void; tab?: string; onTab: (t: Tab) => void; onLink: (on: boolean) => void; onPause: (paused: boolean) => void; onCleanups: (next: string[], fileIssuesLeft: string[]) => void }) {
   const [confirm, setConfirm] = useState<'link' | 'pause' | null>(null)
   const linkOn = s.linkActive !== false
   const acct = ACCOUNTS[s.id] ?? EMPTY
@@ -37,10 +38,28 @@ export function AccountDrawer({ s, stage, activity, onClose, actions, onMessage,
     })
   }, [acct])
 
+  // Clean-up rules: issues keep the line numbers of the original file; the ones a switched-on rule handles move to `on`.
+  const cleanups = s.cleanups ?? []
+  const ruleFiles = useMemo(() => Object.entries(edi).map(([file, r]) => {
+    const text = r.lines.join('~')
+    return { file, r, on: cleanFile(text, cleanups).applied, all: cleanFile(text, CLEANUPS.map((c) => c.id)).applied }
+  }), [edi, cleanups])
+  const shown = useMemo(() => Object.fromEntries(ruleFiles.map((f) => [f.file, { ...f.r, issues: f.r.issues.filter((i) => !handled(i, f.on)) }])), [ruleFiles])
   const issues: (Issue & { file?: string; line?: number })[] = useMemo(() => [
-    ...Object.entries(edi).flatMap(([file, r]) => r.issues.map((i) => ({ ...i, file }))),
+    ...Object.entries(shown).flatMap(([file, r]) => r.issues.map((i) => ({ ...i, file }))),
     ...acct.issues,
-  ].sort((a, b) => Number(b.level === 'error') - Number(a.level === 'error')), [edi, acct])
+  ].sort((a, b) => Number(b.level === 'error') - Number(a.level === 'error')), [shown, acct])
+  const offered = CLEANUPS.map((c) => { const hits = ruleFiles.flatMap((f) => f.all.filter((a) => a.id === c.id)); return { ...c, lines: hits.map((a) => a.line), dropped: droppedData(hits.map((a) => a.seg)) } }).filter((c) => c.lines.length && !cleanups.includes(c.id))
+  const doing = CLEANUPS.map((c) => ({ ...c, lines: ruleFiles.flatMap((f) => f.on.filter((a) => a.id === c.id).map((a) => a.line)) })).filter((c) => c.lines.length)
+  const [ticked, setTicked] = useState<string[]>(() => CLEANUPS.filter((c) => !c.ask).map((c) => c.id))
+  const turnOn = () => {
+    const pick = offered.filter((c) => ticked.includes(c.id)).map((c) => c.id)
+    const next = [...cleanups, ...pick]
+    onCleanups(next, fileLeft(next))
+    setTicked((t) => t.filter((id) => !CLEANUPS.find((c) => c.id === id)?.ask)) // the DD-to-MM rule is a deliberate tick every time
+  }
+  // File problems still open with these rules on: titles, for the supplier email.
+  const fileLeft = (rules: string[]) => ruleFiles.flatMap((f) => { const on = cleanFile(f.r.lines.join('~'), rules).applied; return f.r.issues.filter((i) => !handled(i, on)).map((i) => i.title) })
   const errors = issues.filter((i) => i.level === 'error').length
   const path = PATHS.find((p) => p.key === s.path)
   // A supplier who just sent their setup from the demo has no mocked account yet: show what their jobs say.
@@ -142,12 +161,26 @@ export function AccountDrawer({ s, stage, activity, onClose, actions, onMessage,
               </ul>
             ) : <p className="muted small-text empty">No files or data yet. They show up here as soon as {s.name} connects.</p>
           )}
-          {tab === 'uploads' && viewing && <UploadView u={viewing} edi={edi[viewing.name]} jump={jump} onBack={() => setOpen(null)} />}
+          {tab === 'uploads' && viewing && <UploadView u={viewing} edi={shown[viewing.name]} removed={ruleFiles.find((f) => f.file === viewing.name)?.on} jump={jump} onBack={() => setOpen(null)} />}
 
           {tab === 'issues' && (
-            issues.length ? (
+            issues.length || doing.length ? (
               <div className="stack">
-              <DiagnoseCard key={s.id} s={s} stage={stage} issues={issues} onSend={onMessage} />
+              {offered.length > 0 && (
+                <div className="ai-card stack">
+                  <b>{(n => (n ? `Fix ${n} of these on our side` : 'Fix these on our side'))(ticked.filter((id) => offered.some((c) => c.id === id)).length)}</b>
+                  <p className="small-text">{poss(s.name)} file is valid X12. Flxpoint is just stricter. We can accept it as is, for this file and every one after it.</p>
+                  <ul className="plain">
+                    {offered.map((c) => (
+                      <li key={c.id}>
+                        <label><input type="checkbox" checked={ticked.includes(c.id)} onChange={(e) => setTicked((t) => (e.target.checked ? [...t, c.id] : t.filter((x) => x !== c.id)))} /> {c.todo} (line {c.lines.join(', ')}){c.drops && <span className="muted"> — the data on those lines ({c.dropped}) is dropped</span>}{c.ask && <span className="muted"> — changes the report label, not stock or prices</span>}</label>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="row"><button className="btn small" disabled={!offered.some((c) => ticked.includes(c.id))} onClick={turnOn}>Fix these for {s.name}</button><span className="muted small-text">{poss(s.name)} EDI team doesn’t need to change anything.</span></div>
+                </div>
+              )}
+              {issues.length > 0 && <DiagnoseCard key={`${s.id}:${cleanups.join(',')}`} s={s} stage={stage} issues={issues} onSend={onMessage} />}
               <ul className="issues">
                 {issues.map((i, k) => (
                   <li key={k} className={i.level}>
@@ -158,6 +191,16 @@ export function AccountDrawer({ s, stage, activity, onClose, actions, onMessage,
                   </li>
                 ))}
               </ul>
+              {doing.length > 0 && (
+                <details className="handled">
+                  <summary>Handled on our side ({doing.length})</summary>
+                  <ul className="plain">
+                    {doing.map((c) => (
+                      <li key={c.id} className="row"><span>{c.todo} (line {c.lines.join(', ')})</span><button className="btn quiet small" aria-label={`Turn off: ${c.todo}`} onClick={() => { const next = cleanups.filter((x) => x !== c.id); onCleanups(next, fileLeft(next)) }}>Turn off</button></li>
+                    ))}
+                  </ul>
+                </details>
+              )}
               </div>
             ) : <p className="muted small-text empty">No problems found. Every file and job checked out.</p>
           )}
@@ -182,13 +225,14 @@ export function AccountDrawer({ s, stage, activity, onClose, actions, onMessage,
   )
 }
 
-function UploadView({ u, edi, jump, onBack }: { u: Upload; edi?: Edi846; jump: number | null; onBack: () => void }) {
+function UploadView({ u, edi, removed = [], jump, onBack }: { u: Upload; edi?: Edi846; removed?: Applied[]; jump: number | null; onBack: () => void }) {
   const [text, setText] = useState(u.text ?? '')
   const pre = useRef<HTMLPreElement>(null)
   useEffect(() => { if (jump && text) (pre.current?.children[jump - 1] as HTMLElement | undefined)?.scrollIntoView({ block: 'center', behavior: 'smooth' }) }, [jump, text])
   useEffect(() => { if (u.sample && !u.text) fetch(`/samples/${u.sample}`).then((r) => r.text()).then(setText) }, [u])
   if (!text) return <p className="busy"><Spinner />Opening the file…</p>
   const bad = new Map((edi?.issues ?? []).map((i) => [i.line, i]))
+  const gone = new Map(removed.filter((a) => a.id === 'ctt' || a.id === 'unread').map((a) => [a.line, CLEANUPS.find((c) => c.id === a.id)!.label]))
   const lines = edi ? edi.lines : text.trim().split('\n')
   return (
     <div className="stack">
@@ -201,9 +245,10 @@ function UploadView({ u, edi, jump, onBack }: { u: Upload; edi?: Edi846; jump: n
         const issue = edi ? bad.get(i + 1) : undefined
         const blank = !edi && i > 0 && /,$/.test(l)
         return (
-          <span key={i} className={`raw-line ${issue ? issue.level : blank ? 'warn' : ''} ${jump === i + 1 ? 'jumped' : ''}`} tabIndex={issue ? 0 : undefined}>
+          <span key={i} className={`raw-line ${issue ? issue.level : blank ? 'warn' : ''} ${jump === i + 1 ? 'jumped' : ''} ${gone.has(i + 1) ? 'removed' : ''}`} tabIndex={issue || gone.has(i + 1) ? 0 : undefined}>
             <i>{i + 1}</i>{l}{edi ? '~' : ''}
             {issue && <span role="tooltip" className="tip wide">{issue.title} {issue.fix}</span>}
+            {gone.has(i + 1) && <span role="tooltip" className="tip wide">Removed on our side: {gone.get(i + 1)}</span>}
           </span>
         )
       })}</pre>

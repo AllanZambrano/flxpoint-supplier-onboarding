@@ -64,6 +64,33 @@ export const reminderMail = (s: Supplier) => mail({
   cta: { label: 'Pick up where you left off', open: { kind: 'setup', supplierId: s.id } },
 })
 
+export const cleanupMail = (s: Supplier, handled: string[], left: string[] = []) => mail({
+  to: s.email, toName: s.contact, audience: 'supplier', supplierId: s.id,
+  subject: left.length ? 'We’re handling part of your file on our side' : 'We’re accepting your file as is',
+  body: [
+    hello(s),
+    left.length ? 'We’re handling some of the problems in your 846 on our side.' : 'We’re accepting your 846 as is. You don’t need to change your EDI setup.',
+    'What Coastline now handles on its side, for this file and every one after it:',
+    ...handled.map((h) => `• ${h}`),
+    ...(left.length ? ['Still needed from you in the file:', ...left.map((t) => `• ${t}`)] : []),
+    `${left.length ? 'Then reply' : 'One thing left: reply'} to test order CL-TEST-850-001.`,
+    'Dana, Ops Manager at Coastline Living',
+  ],
+})
+
+/** When Dana turns a rule back off, the supplier hears that those fixes are theirs again. */
+export const cleanupOffMail = (s: Supplier, left: string[]) => mail({
+  to: s.email, toName: s.contact, audience: 'supplier', supplierId: s.id,
+  subject: 'Change to how we read your file',
+  body: [
+    hello(s),
+    'We’ve stopped handling part of your 846 on our side, so your file needs these changes again:',
+    ...left.map((t) => `• ${t}`),
+    'Sorry for the back and forth. Reply here if anything is unclear.',
+    'Dana, Ops Manager at Coastline Living',
+  ],
+})
+
 export const handoffMail = (s: Supplier, from: string, to: { name: string; email: string }, task: string, note: string) => mail({
   to: to.email, toName: to.name, audience: 'supplier', supplierId: s.id,
   subject: `${first(from)} needs your help with ${task} for Coastline Living`,
