@@ -1,18 +1,20 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 
-/** Serves POST /api/diagnose in dev with the same handler the Pages Function uses. Key from app/.env.local (ANTHROPIC_API_KEY). */
+/** Serves the /api routes in dev with the same handlers the Pages Functions use. Key from app/.env.local (ANTHROPIC_API_KEY). */
+const ROUTES = { '/api/diagnose': '/server/diagnose.ts', '/api/price-list': '/server/price-list.ts' }
+
 function api(): Plugin {
   return {
     name: 'local-api',
     configureServer(server) {
-      const key = loadEnv('development', process.cwd(), '').ANTHROPIC_API_KEY
-      server.middlewares.use('/api/diagnose', async (req, res) => {
+      for (const [route, file] of Object.entries(ROUTES)) server.middlewares.use(route, async (req, res) => {
+        const key = loadEnv('development', process.cwd(), '').ANTHROPIC_API_KEY // read per request, so a newly saved key works without a restart
         if (req.method !== 'POST') { res.statusCode = 405; return res.end() }
         const chunks: Buffer[] = []
         for await (const c of req) chunks.push(c as Buffer)
-        const { handle } = await server.ssrLoadModule('/server/diagnose.ts')
-        const out: Response = await handle(new Request('http://local/api/diagnose', { method: 'POST', body: Buffer.concat(chunks) }), key)
+        const { handle } = await server.ssrLoadModule(file)
+        const out: Response = await handle(new Request(`http://local${route}`, { method: 'POST', body: Buffer.concat(chunks) }), key)
         res.statusCode = out.status
         res.setHeader('content-type', 'application/json')
         res.end(await out.text())

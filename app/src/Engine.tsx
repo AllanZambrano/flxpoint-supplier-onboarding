@@ -30,9 +30,10 @@ export function NeedsTable({ fields }: { fields: FieldKey[] }) {
   )
 }
 
-export function Upload({ onFile, samples, hint = 'CSV exported from Excel, Google Sheets or your system.' }: { onFile: (text: string, name: string) => void; samples: { label: string; file: string }[]; hint?: string }) {
+/** `onRaw` gets first look at the file and returns true if it took it (e.g. a PDF or photo for the AI reader). */
+export function Upload({ onFile, samples, hint = 'CSV exported from Excel, Google Sheets or your system.', onRaw, accept, extra }: { onFile: (text: string, name: string) => void; samples: { label: string; file: string }[]; hint?: string; onRaw?: (f: File) => boolean; accept?: string; extra?: React.ReactNode }) {
   const [over, setOver] = useState(false)
-  const read = (f?: File) => f && f.text().then((t) => onFile(t, f.name))
+  const read = (f?: File) => f && !onRaw?.(f) && f.text().then((t) => onFile(t, f.name))
   return (
     <div className={`drop ${over ? 'over' : ''}`}
       onDragOver={(e) => { e.preventDefault(); setOver(true) }}
@@ -42,11 +43,12 @@ export function Upload({ onFile, samples, hint = 'CSV exported from Excel, Googl
       <div className="row" style={{ justifyContent: 'center', marginTop: 10 }}>
         <label className="btn secondary" style={{ display: 'inline-block' }}>
           Choose a file
-          <input type="file" hidden onChange={(e) => read(e.target.files?.[0])} />
+          <input type="file" hidden accept={accept} onChange={(e) => { read(e.target.files?.[0]); e.target.value = '' }} />
         </label>
         {samples.map((s) => (
           <button key={s.file} className="btn quiet" onClick={() => loadSample(s.file).then((t) => onFile(t, s.file))}>{s.label}</button>
         ))}
+        {extra}
       </div>
       <p className="small-text muted" style={{ marginTop: 10 }}>{hint}</p>
     </div>

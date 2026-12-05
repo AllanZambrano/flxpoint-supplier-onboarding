@@ -1,10 +1,15 @@
 import { useMemo, useState } from 'react'
-import { FileProblem, Upload, useFile } from './Engine'
+import { FileProblem, loadSample, Upload, useFile } from './Engine'
 import { useHandoff } from './Handoff'
 import { matchPriceList, SHOPIFY_CATALOG } from './lib/data'
 import { readPolicyNotes } from './lib/feed'
+import { AI_ACCEPT, AiReader, aiKind, PasteBox, type Source } from './PriceListAI'
 import type { Flow } from './Supplier'
 import { BusyButton, Check, Modal, Progress, SecurityNote, usd } from './ui'
+
+const SAMPLE_CSV = 'saltmarsh-candle-co_price-list_emailed.csv'
+const SAMPLE_PDF = 'saltmarsh-candle-co_price-list.pdf'
+const SAMPLE_EMAIL = 'saltmarsh-candle-co_price-list_email.txt'
 
 export function ShopifyPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onBack: () => void; onDone: (n: number) => void; stockBy?: string }) {
   const { supplier } = flow
@@ -14,6 +19,9 @@ export function ShopifyPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onB
   const [costWay, setCostWay] = useState<'list' | 'discount' | null>(null)
   const [discount, setDiscount] = useState(50)
   const [list, setList, clearList, markChecked] = useFile()
+  const [notImage, setNotImage] = useState('')
+  const [ai, setAi] = useState<Source | 'paste' | null>(null) // a PDF, photo or pasted email on its way through Claude
+  const csvSample = () => { setAi(null); loadSample(SAMPLE_CSV).then((t) => setList(t, SAMPLE_CSV)) }
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [dropshipExtra, setDropshipExtra] = useState('2.00')
   const handoff = useHandoff(flow, 'installing the Shopify app', { name: 'Theo Morales', email: 'theo@saltmarsh-example.com' })
@@ -65,7 +73,7 @@ export function ShopifyPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onB
           <p>Shopify has the prices <i>your shoppers</i> pay, like {usd(SHOPIFY_CATALOG[0].retail)} for a {SHOPIFY_CATALOG[0].product.toLowerCase()}. Coastline needs your price to them, so we don't list your retail price as their cost.</p>
           <div className="choices two">
             <button className="choice" aria-pressed={costWay === 'list'} onClick={() => setCostWay('list')}>
-              <b>Upload my wholesale price list</b><span>The spreadsheet you already send to stores. No SKUs needed.</span>
+              <b>Upload my wholesale price list</b><span>Your spreadsheet, a PDF, or a photo of it. No SKUs needed.</span>
             </button>
             <button className="choice" aria-pressed={costWay === 'discount'} onClick={() => setCostWay('discount')}>
               <b>Use a discount off retail</b><span>One percentage for everything.</span>
@@ -76,8 +84,22 @@ export function ShopifyPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onB
               <input type="number" min={1} max={90} value={discount} onChange={(e) => setDiscount(+e.target.value)} />
             </label>
           )}
-          {costWay === 'list' && !list && (
-            <Upload onFile={setList} samples={[{ label: 'Use my emailed price list (sample)', file: 'saltmarsh-candle-co_price-list_emailed.csv' }]} />
+          {costWay === 'list' && !list && !ai && (
+            <>
+              <Upload onFile={setList} accept={AI_ACCEPT}
+                onRaw={(f) => { const kind = aiKind(f); if (kind === 'other-image') setNotImage(f.name); else if (kind) { setNotImage(''); setAi({ kind, file: f }) } return !!kind }}
+                samples={[{ label: 'Use my emailed price list (sample)', file: SAMPLE_CSV }]}
+                extra={<button className="btn quiet" onClick={() => fetch(`/samples/${SAMPLE_PDF}`).then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => setAi({ kind: 'pdf', file: new File([b], SAMPLE_PDF, { type: 'application/pdf' }) })).catch(() => setNotImage('the sample PDF'))}>Use my price list PDF (sample)</button>}
+                hint="A spreadsheet (CSV), a PDF, or a photo of your printed list." />
+              {notImage && <p className="err-line" role="alert">We can’t read {notImage}. Save it as a JPG, PNG or PDF and try again.</p>}
+              <p className="small-text muted">No file? <button className="link" onClick={() => setAi('paste')}>Paste the email with your prices instead</button>. PDFs, photos and pasted text are read by Claude (Anthropic) to fill in the table; spreadsheets are read in your browser.</p>
+            </>
+          )}
+          {costWay === 'list' && !list && ai === 'paste' && (
+            <PasteBox sample={SAMPLE_EMAIL} onCancel={() => setAi(null)} onRead={(text) => setAi({ kind: 'text', name: 'your email', text })} />
+          )}
+          {costWay === 'list' && !list && ai && ai !== 'paste' && (
+            <AiReader source={ai} onCancel={() => setAi(null)} onCsvSample={csvSample} onUse={(csv, name) => { setAi(null); setList(csv, name) }} />
           )}
           {costWay === 'list' && list?.problem && <FileProblem text={list.problem} onRetry={clearList} />}
           {costWay === 'list' && list && !list.problem && !list.checked && (

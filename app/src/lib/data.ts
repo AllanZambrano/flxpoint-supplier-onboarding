@@ -94,7 +94,8 @@ export const SHOPIFY_CATALOG = [
 
 export type ShopifyItem = (typeof SHOPIFY_CATALOG)[number]
 
-const norm = (s: string) => s.toLowerCase().replace(/\s*(&|\+|\band\b)\s*/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim()
+// "4oz" = "4 oz", "any scent" = "Any": price lists (and AI reads of them) write the same product slightly differently
+const norm = (s: string) => s.toLowerCase().replace(/\s*(&|\+|\band\b)\s*/g, ' and ').replace(/\bscents?\b/g, '').replace(/(\d)\s+(?=[a-z])/g, '$1').replace(/[^a-z0-9]+/g, ' ').trim()
 const key = (product: string, scent: string, size: string) => [product, scent, size].map(norm).join('|')
 
 export interface Match {
