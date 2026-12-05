@@ -615,3 +615,7 @@ table.data.edit input:hover { border-color: var(--line); }
 table.data.edit input:focus { border-color: var(--brand); outline: 2px solid var(--brand-soft); background: #fff; }
 table.data.edit input.unsure { background: var(--warn-soft, #fff4d6); border-color: var(--warn, #e0a92e); }
 button.link { background: none; border: 0; padding: 0; font: inherit; color: var(--brand-dark); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+
+/* Claude's column suggestions: the reason sits under the row; money columns get a "Looks right" tick */
+.map-why { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: space-between; padding: 0 0 10px; margin-top: -4px; }
+.looks-right { display: inline-flex; gap: 6px; align-items: center; font-weight: 600; white-space: nowrap; cursor: pointer; }

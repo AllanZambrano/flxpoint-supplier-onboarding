@@ -14,15 +14,18 @@ export const FIELDS: { key: FieldKey; label: string; hint: string; example: stri
 ]
 
 const SYNONYMS: Record<FieldKey, string[]> = {
-  sku: ['sku', 'item #', 'item', 'item number', 'item no', 'product code', 'part #'],
-  title: ['description', 'product', 'product name', 'name', 'title'],
-  cost: ['your cost', 'cost', 'wholesale', 'dealer price', 'unit cost'],
-  price: ['msrp', 'suggested retail', 'retail', 'retail price', 'srp'],
+  sku: ['sku', 'item #', 'item', 'item number', 'item no', 'itemno', 'product code', 'part #'],
+  title: ['description', 'product', 'product name', 'name', 'title', 'desc', 'item desc', 'item description'],
+  cost: ['your cost', 'cost', 'wholesale', 'dealer price', 'unit cost', 'whsl', 'whsl price', 'wholesale price'],
+  price: ['msrp', 'suggested retail', 'retail', 'retail price', 'srp', 'sugg retail', 'suggested retail price'],
   map: ['map', 'map price', 'min advertised price'],
-  qty: ['qty avail', 'qty', 'quantity', 'stock', 'on hand', 'in stock?', 'available'],
-  upc: ['upc', 'gtin', 'barcode', 'ean'],
-  weight: ['wt (lbs)', 'weight', 'wt', 'weight (lbs)'],
+  qty: ['qty avail', 'qty', 'quantity', 'stock', 'on hand', 'in stock?', 'available', 'qty on hand', 'on hand qty'],
+  upc: ['upc', 'gtin', 'barcode', 'ean', 'upc code', 'upc cd'],
+  weight: ['wt (lbs)', 'weight', 'wt', 'weight (lbs)', 'ship weight', 'shipping weight'],
 }
+
+/** "ITEM_DESC" = "item desc", "Item #" = "item": compare headers the way a person reads them. */
+export const normHeader = (h: string) => h.toLowerCase().replace(/[_.\-]+/g, ' ').replace(/[\s#$:?]+$/, '').replace(/\s+/g, ' ').trim()
 
 export type Mapping = Partial<Record<FieldKey, string>>
 
@@ -78,7 +81,7 @@ export function suggestMapping(headers: string[]): Mapping {
   const used = new Set<string>()
   for (const f of FIELDS) {
     const hit = [f.label.toLowerCase(), ...SYNONYMS[f.key]]
-      .map((syn) => headers.find((h) => !used.has(h) && h.toLowerCase() === syn))
+      .map((syn) => headers.find((h) => !used.has(h) && normHeader(h) === normHeader(syn)))
       .find(Boolean)
     if (hit) { m[f.key] = hit; used.add(hit) }
   }
