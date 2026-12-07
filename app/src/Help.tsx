@@ -1,6 +1,14 @@
 import { FIELDS } from './lib/feed'
 import type { PathKey, Supplier } from './lib/data'
 
+/** Flxpoint's own vendor guides (checked Dec 6, 2026). Mixed uses each job's guide, so none here. */
+const FLX_GUIDES: Partial<Record<PathKey, [string, string]>> = {
+  files: ['Flxpoint: setting up SFTP', 'https://help.flxpoint.com/en_US/tools/vendors-guide-to-setting-up-sftp'],
+  shopify: ['Flxpoint: if you can’t install apps on your store', 'https://help.flxpoint.com/en_US/sources/vendors-shopify-custom-app'],
+  api: ['Flxpoint API help center', 'https://www.apihelpcenter.flxpoint.com'],
+  edi: ['Flxpoint EDI help center', 'https://www.edihelpcenter.flxpoint.com'],
+}
+
 /** Right-hand panel on wide screens: what this step needs and who to ask. */
 export function HelpPanel({ step, path, supplier, openGuide }: { step: number; path?: PathKey; supplier: Supplier; openGuide: (section?: string) => void }) {
   const fields = FIELDS.filter((f) => supplier.req.fields.includes(f.key)).map((f) => f.label)
@@ -42,6 +50,7 @@ export function HelpPanel({ step, path, supplier, openGuide }: { step: number; p
         <button className="btn quiet small" style={{ marginTop: 10, paddingLeft: 0 }} onClick={() => openGuide(step >= 3 && path ? path : step === 4 ? 'jobs' : 'how')}>
           {step >= 3 && path ? `Read the ${path === 'files' ? 'files' : path === 'api' ? 'API' : path === 'edi' ? 'EDI' : path === 'shopify' ? 'Shopify' : 'mixed'} setup guide` : 'How setup works'}
         </button>
+        {step >= 3 && path && FLX_GUIDES[path] && <a className="help-guide" href={FLX_GUIDES[path]![1]} target="_blank" rel="noreferrer">{FLX_GUIDES[path]![0]} (new tab)</a>}
       </div>
       <div className="card help-contact">
         <span className="avatar" aria-hidden="true">DR</span>

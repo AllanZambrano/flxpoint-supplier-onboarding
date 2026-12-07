@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { FileProblem, MapAndFix, NeedsTable, Upload, loadSample, useFile } from './Engine'
+import { FileProblem, MapAndFix, NeedsTable, Upload, useFile } from './Engine'
 import type { FieldKey } from './lib/feed'
 import type { Flow } from './Supplier'
 import { useHandoff } from './Handoff'
@@ -39,31 +39,67 @@ export function FilesPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onBac
   const tooSlow = FREQUENCIES.indexOf(frequency) > FREQUENCIES.indexOf(supplier.req.frequency)
   const [reveal, setReveal] = useState(false)
   const [loaded, setFile, clear, markChecked] = useFile()
-  const connected = where === 'hosted' || result?.ok
   const whereText = where === 'own' ? `Your server, ${server.host}/${server.folder.replace(/^\/+/, '')}` : 'A folder Coastline hosts for you'
   const required = supplier.req.fields.filter((k) => BLOCKING.includes(k))
 
   return (
     <section className="stack">
       <h1>Send us your product file</h1>
-      <p className="lede">You'll put a file in a folder on a schedule, and we'll read it from there. Set it up once.</p>
+      <p className="lede">Upload the file you have now so we can check it. Then set up a folder so stock stays up to date on its own.</p>
 
       <div className="card stack">
         <div className="panel-title"><h2>What Coastline needs in the file</h2></div>
         <NeedsTable fields={supplier.req.fields} />
       </div>
 
-      <div className="card stack">
-        <div className="panel-title">
-          <h2>{where === 'own' ? 'Your server' : 'Your folder'}</h2>
-          {handoff.button}
+      {!handoff.asColleague && !loaded && (
+        <div className="card stack">
+          <div className="panel-title"><h2>Upload your file</h2></div>
+          <p className="muted">The file you have today is fine. We check it now and show anything to fix, before anything goes live.</p>
+          <Upload onFile={setFile} samples={[{ label: supplier.id === 'ridgeline' ? 'Use a sample file (Ridgeline feed)' : 'Use a sample file (demo)', file: 'ridgeline-distribution_inventory-feed_ftp.csv' }, { label: 'Use a sample file (old system export)', file: 'tidewater-supply_erp-export.csv' }]} />
         </div>
-        {handoff.notice}
-        {!handoff.waiting && (
-          <>
+      )}
+
+      {loaded?.problem && <FileProblem text={loaded.problem} onRetry={clear} />}
+
+      {loaded && !loaded.problem && !loaded.checked && (
+        <Progress onDone={markChecked} lines={[
+          `Reading ${loaded.name} (${loaded.file.rows.length} rows)`,
+          'Matching your columns to Coastline\u2019s',
+          'Checking prices, stock and barcodes',
+        ]} />
+      )}
+
+      {loaded?.checked && !handoff.asColleague && (
+        <>
+          <div className="row" style={{ justifyContent: 'flex-end' }}><button className="btn quiet small" onClick={clear}>Use a different file</button></div>
+          <MapAndFix key={loaded.name} file={loaded.file} fileName={loaded.name} required={required} onReady={(p) => setReady(p.length)} confirmed={ready !== null} />
+        </>
+      )}
+
+      {(ready !== null || handoff.asColleague) && (
+        <div className="card stack">
+          <div className="panel-title">
+            <h2>{stockBy ? 'Send catalog updates' : 'Keep your stock up to date'}</h2>
+            {handoff.button}
+          </div>
+          {stockBy
+            ? <p className="muted">This file is your catalog: names, SKUs, UPCs and prices. Stock and price changes come by {stockBy}, so drop a new file only when products change. We read the newest one every night.</p>
+            : <div className="why-fresh">
+                <p><b>Why this matters:</b> Coastline sells your products on its site. If something sells out and Coastline doesn’t know, shoppers order items you don’t have and those orders fail.</p>
+                <ol className="flow-strip" aria-label="How updates work">
+                  <li>Your system exports the file</li>
+                  <li>It lands in your folder</li>
+                  <li>Coastline reads it {supplier.req.frequency.toLowerCase()}</li>
+                </ol>
+                <p className="small-text muted">Set it up once and it runs on its own. We email you only if a file is late or has a problem.</p>
+              </div>}
+          {handoff.notice}
+          {!handoff.waiting && (
+            <>
             {where === 'hosted' && (
               <div className="stack">
-                <p className="muted">We made a folder for {supplier.name}. Whoever exports your file, or your system, drops a new one here on a schedule.</p>
+                <p className="muted">We made a folder for {supplier.name}. Set your system, or whoever exports the file, to drop a new one here.</p>
                 <table className="data" style={{ fontSize: 14 }}>
                   <tbody>
                     <tr><td className="muted" style={{ width: 140 }}>Server</td><td>sftp.flxpoint.com, port 22</td></tr>
@@ -114,64 +150,27 @@ export function FilesPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onBac
                 <p className="small-text muted">No server of your own? <button className="link" onClick={() => { setWhere('hosted'); setResult(null); handoff.handBack() }}>Use a folder we host instead</button></p>
               </div>
             )}
-          </>
-        )}
-      </div>
-
-      {connected && !handoff.waiting && !handoff.asColleague && !loaded && (
-        <div className="card stack">
-          <div className="panel-title"><h2>{where === 'own' ? 'Read your file' : 'Upload a first file'}</h2></div>
-          {where === 'own' ? (
-            <div className="row">
-              <BusyButton className="btn" busyText="Downloading from your server…" ms={900} onClick={() => loadSample('ridgeline-distribution_inventory-feed_ftp.csv').then((t) => setFile(t, 'inventory_20261128.csv'))}>Read inventory_20261128.csv</BusyButton>
-              <span className="muted small-text">We'll check it now, before anything goes live.</span>
-            </div>
-          ) : (
-            <Upload onFile={setFile} samples={[{ label: supplier.id === 'ridgeline' ? 'Use a sample file (Ridgeline feed)' : 'Use a sample file (demo)', file: 'ridgeline-distribution_inventory-feed_ftp.csv' }, { label: 'Use a sample file (old system export)', file: 'tidewater-supply_erp-export.csv' }]} />
+            </>
           )}
-        </div>
-      )}
+          <p className="small-text muted"><a href="https://help.flxpoint.com/en_US/tools/vendors-guide-to-setting-up-sftp" target="_blank" rel="noreferrer">Flxpoint’s guide to setting up SFTP</a> (opens in a new tab), for whoever sets up the export.</p>
 
-      {loaded?.problem && <FileProblem text={loaded.problem} onRetry={clear} />}
-
-      {loaded && !loaded.problem && !loaded.checked && (
-        <Progress onDone={markChecked} lines={[
-          `Reading ${loaded.name} (${loaded.file.rows.length} rows)`,
-          'Matching your columns to Coastline\u2019s',
-          'Checking prices, stock and barcodes',
-        ]} />
-      )}
-
-      {loaded?.checked && (
-        <>
-          <div className="row" style={{ justifyContent: 'flex-end' }}><button className="btn quiet small" onClick={clear}>Use a different file</button></div>
-          <MapAndFix key={loaded.name} file={loaded.file} fileName={loaded.name} required={required} onReady={(p) => setReady(p.length)} confirmed={ready !== null} />
-        </>
-      )}
-
-      {ready !== null && stockBy && (
-        <div className="card stack">
-          <div className="panel-title"><h2>When we read your file</h2><span className="pill">Once a night</span></div>
-          <p className="muted">This file is your catalog: names, SKUs, UPCs and prices. Stock and price changes come by {stockBy}, so drop a new file only when products change. We read the newest one every night.</p>
-          <div className="row" style={{ justifyContent: 'flex-end' }}>
-            <button className="btn" onClick={() => onDone(ready, 'Once a day', whereText)}>Continue</button>
-          </div>
-        </div>
-      )}
-
-      {ready !== null && !stockBy && (
-        <div className="card stack">
-          <div className="panel-title"><h2>How often will you update the file?</h2></div>
-          <p className="muted">Coastline asks for stock and prices {supplier.req.frequency.toLowerCase()}, so shoppers don't buy things you've run out of. We read the newest file in the folder each time.</p>
-          <div className="row">
-            {FREQUENCIES.map((f) => <button key={f} className="chip" aria-pressed={frequency === f} onClick={() => setFrequency(f)}>{f}</button>)}
-          </div>
-          {frequency && (tooSlow
-            ? <p className="err-line" role="alert">{frequency} is less often than Coastline needs. Between files, stock can run out and orders would fail. Pick {supplier.req.frequency.toLowerCase()} or more often.</p>
-            : <p className="ok-line"><Check size={14} /> We'll read your file {frequency.toLowerCase()}, starting today.</p>)}
-          <div className="row" style={{ justifyContent: 'flex-end' }}>
-            <button className="btn" disabled={!frequency || tooSlow} onClick={() => onDone(ready, frequency, whereText)}>Continue</button>
-          </div>
+          {!handoff.asColleague && !handoff.waiting && !stockBy && (
+            <div className="stack">
+              <h3>How often will you send a new file?</h3>
+              <div className="row">
+                {FREQUENCIES.map((f) => <button key={f} className="chip" aria-pressed={frequency === f} onClick={() => setFrequency(f)}>{f}</button>)}
+              </div>
+              {frequency && (tooSlow
+                ? <p className="err-line" role="alert">{frequency} is less often than Coastline needs. Between files, stock can run out and orders would fail. Pick {supplier.req.frequency.toLowerCase()} or more often.</p>
+                : <p className="ok-line"><Check size={14} /> We'll read your folder {frequency.toLowerCase()}, starting today.</p>)}
+            </div>
+          )}
+          {!handoff.asColleague && !handoff.waiting && (
+            <div className="row" style={{ justifyContent: 'flex-end' }}>
+              {where === 'own' && !result?.ok && <span className="small-text muted">Test the connection to your server first.</span>}
+              <button className="btn" disabled={(where === 'own' && !result?.ok) || (!stockBy && (!frequency || tooSlow))} onClick={() => onDone(ready ?? 0, stockBy ? 'Once a day' : frequency, whereText)}>Continue</button>
+            </div>
+          )}
         </div>
       )}
 
