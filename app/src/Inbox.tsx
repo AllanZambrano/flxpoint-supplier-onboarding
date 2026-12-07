@@ -3,6 +3,12 @@ import type { Mail } from './lib/mail'
 
 type Filter = 'all' | 'supplier' | 'coastline'
 
+// React Email stays out of the main bundle, but loads right after the page does: a tab left open across a redeploy
+// would otherwise ask for a file that no longer exists when the inbox opens.
+let renderer: Promise<[typeof import('react-dom/server'), typeof import('./emails/CoastlineEmail')]> | null = null
+const loadRenderer = () => (renderer ??= Promise.all([import('react-dom/server'), import('./emails/CoastlineEmail')]).catch((e) => { renderer = null; throw e }))
+setTimeout(() => loadRenderer().catch(() => {}), 1500)
+
 /** The demo inbox: every email the prototype "sends", rendered the way the recipient would see it. */
 export function Inbox({ mail, onClose, onRead, onOpen }: { mail: Mail[]; onClose: () => void; onRead: (id: string) => void; onOpen: (cta: NonNullable<Mail['cta']>['open']) => void }) {
   const [filter, setFilter] = useState<Filter>('all')
@@ -74,13 +80,14 @@ export function Inbox({ mail, onClose, onRead, onOpen }: { mail: Mail[]; onClose
 /** The email as real email HTML (React Email), in a frame so its styles stay its own. The button opens the demo step. */
 function EmailFrame({ m, onCta }: { m: Mail; onCta: () => void }) {
   const [html, setHtml] = useState('')
+  const [failed, setFailed] = useState(false)
   const frame = useRef<HTMLIFrameElement>(null)
   useEffect(() => {
     let live = true
-    // Loaded only when the inbox opens, so React Email stays out of the main bundle.
-    Promise.all([import('react-dom/server'), import('./emails/CoastlineEmail')])
+    setFailed(false)
+    loadRenderer()
       .then(([{ renderToStaticMarkup }, { CoastlineEmail }]) => '<!DOCTYPE html>' + renderToStaticMarkup(<CoastlineEmail m={m} origin={location.origin} />))
-      .then((h) => live && setHtml(h))
+      .then((h) => live && setHtml(h), () => live && setFailed(true))
     return () => { live = false }
   }, [m])
   const wire = () => {
@@ -94,6 +101,7 @@ function EmailFrame({ m, onCta }: { m: Mail; onCta: () => void }) {
       if (a.dataset.cta) onCta()
     })
   }
+  if (failed) return <p className="err-line small-text" role="alert">This page was updated since you opened it, so we can’t show the email. Reload the page to see it (the demo starts over).</p>
   if (!html) return <p className="muted small-text">Loading the email…</p>
   return <iframe ref={frame} className="email-frame" title={m.subject} srcDoc={html} sandbox="allow-same-origin" onLoad={wire} />
 }
