@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Mail } from './lib/mail'
-import { Wordmark } from './ui'
 
 type Filter = 'all' | 'supplier' | 'coastline'
 
@@ -62,12 +61,7 @@ export function Inbox({ mail, onClose, onRead, onOpen }: { mail: Mail[]; onClose
                 <div><span className="muted">Sent</span> {open.at}</div>
               </div>
               <h3 className="email-subject">{open.subject}</h3>
-              <div className="email-card">
-                <div className="email-brand"><Wordmark /></div>
-                {blocks(open.body).map((b, i) => Array.isArray(b) ? <ul key={i}>{b.map((x) => <li key={x}>{x}</li>)}</ul> : <p key={i}>{b}</p>)}
-                {open.cta && <button className="btn" onClick={() => onOpen(open.cta!.open)}>{open.cta.label}</button>}
-                <p className="email-foot small-text muted">Coastline Living · Powered by Flxpoint</p>
-              </div>
+              <EmailFrame m={open} onCta={() => onOpen(open.cta!.open)} />
               {open.cta?.open.kind === 'setup' && <p className="small-text muted">In the real product this button is a single-use sign-in link. Here it signs you in as that supplier.</p>}
             </article>
           ) : <div />}
@@ -77,9 +71,29 @@ export function Inbox({ mail, onClose, onRead, onOpen }: { mail: Mail[]; onClose
   )
 }
 
-/** Groups consecutive "• " lines into one list. */
-const blocks = (body: string[]) => body.reduce<(string | string[])[]>((out, p) => {
-  const last = out[out.length - 1]
-  if (!p.startsWith('• ')) return [...out, p]
-  return Array.isArray(last) ? [...out.slice(0, -1), [...last, p.slice(2)]] : [...out, [p.slice(2)]]
-}, [])
+/** The email as real email HTML (React Email), in a frame so its styles stay its own. The button opens the demo step. */
+function EmailFrame({ m, onCta }: { m: Mail; onCta: () => void }) {
+  const [html, setHtml] = useState('')
+  const frame = useRef<HTMLIFrameElement>(null)
+  useEffect(() => {
+    let live = true
+    // Loaded only when the inbox opens, so React Email stays out of the main bundle.
+    Promise.all([import('react-dom/server'), import('./emails/CoastlineEmail')])
+      .then(([{ renderToStaticMarkup }, { CoastlineEmail }]) => '<!DOCTYPE html>' + renderToStaticMarkup(<CoastlineEmail m={m} origin={location.origin} />))
+      .then((h) => live && setHtml(h))
+    return () => { live = false }
+  }, [m])
+  const wire = () => {
+    const doc = frame.current?.contentDocument
+    if (!doc || !frame.current) return
+    frame.current.style.height = `${doc.documentElement.scrollHeight}px`
+    doc.addEventListener('click', (e) => {
+      const a = (e.target as HTMLElement).closest('a')
+      if (!a) return
+      e.preventDefault()
+      if (a.dataset.cta) onCta()
+    })
+  }
+  if (!html) return <p className="muted small-text">Loading the email…</p>
+  return <iframe ref={frame} className="email-frame" title={m.subject} srcDoc={html} sandbox="allow-same-origin" onLoad={wire} />
+}

@@ -595,11 +595,6 @@ th:nth-last-child(-n+2) .tip.wide { left: auto; right: 0; }
 .email-meta { display: grid; gap: 2px; }
 .email-meta .muted { display: inline-block; width: 44px; }
 .email-subject { font-size: 1.2rem; }
-.email-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 24px 28px; display: grid; gap: 12px; max-width: 600px; }
-.email-card ul { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
-.email-card .btn { justify-self: start; margin-top: 4px; }
-.email-brand { padding-bottom: 12px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
-.email-foot { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 4px; }
 .inbox-btn { position: relative; }
 .inbox-btn .badge { position: absolute; top: -4px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--brand); color: #fff; font-size: 11px; font-weight: 700; display: grid; place-items: center; }
 @media (max-width: 900px) { .inbox-body { grid-template-columns: 1fr; grid-template-rows: 40% 1fr; } .inbox-list { border-right: 0; border-bottom: 1px solid var(--line); } }
@@ -623,3 +618,5 @@ button.link { background: none; border: 0; padding: 0; font: inherit; color: var
 ul.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .handled summary { cursor: pointer; font-weight: 600; font-size: 14px; }
 .handled li { justify-content: space-between; align-items: center; font-size: 13px; }
+/* Demo inbox: each email is real email HTML rendered by React Email, shown in a frame */
+.email-frame { width: 100%; max-width: 640px; border: 0; border-radius: 14px; display: block; min-height: 200px; }
