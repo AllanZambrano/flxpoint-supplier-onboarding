@@ -84,7 +84,7 @@ button, input, select { font: inherit; color: inherit; }
 .note svg { flex: none; margin-top: 2px; }
 
 label.field { display: block; font-size: 13px; font-weight: 600; color: var(--ink-2); }
-label.field input, label.field select { display: block; margin-top: 5px; width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-weight: 400; color: var(--ink); }
+label.field input, label.field select, label.field textarea { display: block; margin-top: 5px; width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fff; font-weight: 400; color: var(--ink); }
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .grid3 { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 14px; }
 

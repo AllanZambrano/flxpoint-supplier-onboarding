@@ -115,7 +115,7 @@ export interface Issue {
   fill?: { field: FieldKey; rows: number[]; column: boolean }
 }
 
-/** Fields a supplier can fill in on the page. Prices and stock have their own checks and options. */
+/** Fields whose fill table opens straight away. For prices, stock and barcodes it sits behind a link, next to the one-click options. */
 export const FILLABLE: FieldKey[] = ['sku', 'title']
 /** The header a column filled in on the page gets, e.g. "SKU (added here)". */
 export const addedHeader = (k: FieldKey) => `${FIELDS.find((f) => f.key === k)!.label} (added here)`
@@ -172,6 +172,7 @@ export function findIssues(file: ParsedFile, map: Mapping, required: FieldKey[])
   const parents = parentSkus(file)
   const rows = file.rows.filter((r) => !parents.has(r[map.sku ?? '']))
   const sku = (r: Record<string, string>) => r[map.sku ?? ''] ?? ''
+  const fix = (field: FieldKey, bad: Record<string, string>[]) => ({ field, rows: bad.map((r) => file.rows.indexOf(r)), column: false })
 
   if (map.qty) {
     const bad = rows.filter((r) => !/^\d+$/.test(r[map.qty!]))
@@ -181,6 +182,7 @@ export function findIssues(file: ParsedFile, map: Mapping, required: FieldKey[])
       detail: `We found ${[...new Set(bad.map((r) => `"${r[map.qty!] || 'blank'}"`))].join(', ')}. We need a count of units you can ship. Safe option: read "50+" as 50, and treat "In Stock", "N/A", blanks and negative numbers as 0 until your next file.`,
       rows: bad.map(sku).filter(Boolean),
       options: [{ id: 'safe', label: 'Use the safe option' }, { id: 'hide', label: 'Hide these products for now' }],
+      fill: fix('qty', bad),
     })
   }
   if (map.upc) {
@@ -191,6 +193,7 @@ export function findIssues(file: ParsedFile, map: Mapping, required: FieldKey[])
       detail: `UPCs like "${bad[0][map.upc]}" were turned into scientific notation, so the real digits are lost and we can't rebuild them. Next time, format the UPC column as Text before saving. For now these products can go live without a UPC.`,
       rows: bad.map(sku).filter(Boolean),
       options: [{ id: 'skip-upc', label: 'Go live without these UPCs' }, { id: 'reupload', label: "I'll fix the file and upload again" }],
+      fill: fix('upc', bad),
     })
   }
   if (map.sku) {
@@ -215,17 +218,20 @@ export function findIssues(file: ParsedFile, map: Mapping, required: FieldKey[])
         detail: `Your price to us is $${c.toFixed(2)} but the retail price is $${money(r[map.price!])!.toFixed(2)}, so Coastline would lose money on every sale. Is it a typo for $${(c / 10).toFixed(2)}?`,
         rows: [sku(r)],
         options: [{ id: 'tenth', label: `Yes, use $${(c / 10).toFixed(2)}` }, { id: 'keep', label: `No, $${c.toFixed(2)} is right` }, { id: 'hide', label: 'Hide this product' }],
+        fill: fix('cost', [r]),
       })
     }
   }
   if (map.map) {
-    const bad = [...new Set(rows.filter((r) => money(r[map.map!]) === null).map(sku))]
+    const badRows = rows.filter((r) => money(r[map.map!]) === null)
+    const bad = [...new Set(badRows.map(sku))]
     if (bad.length) issues.push({
       id: 'map-missing', blocking: false,
       title: `${bad.length} ${bad.length === 1 ? 'product has' : 'products have'} no MAP`,
       detail: `MAP is the lowest price Coastline may advertise. ${bad.join(', ')} ${bad.length === 1 ? 'shows' : 'show'} "N/A" or nothing. Should Coastline use the retail price as the MAP, or is there no minimum for these?`,
       rows: bad.filter(Boolean),
       options: [{ id: 'retail', label: 'Use the retail price as MAP' }, { id: 'none', label: 'No minimum for these' }],
+      fill: fix('map', badRows),
     })
   }
   if (map.cost) {
@@ -236,6 +242,7 @@ export function findIssues(file: ParsedFile, map: Mapping, required: FieldKey[])
       detail: `${bad.map(sku).join(', ')} ${bad.length === 1 ? 'has' : 'have'} an empty cost. Without it Coastline can't list the product.`,
       rows: bad.map(sku).filter(Boolean),
       options: [{ id: 'hide', label: 'Hide until the next file' }],
+      fill: fix('cost', bad),
     })
   }
   return issues

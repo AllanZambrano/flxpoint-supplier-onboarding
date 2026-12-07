@@ -37,7 +37,7 @@ test('code keeps only values that appear in the paste, for rows that were asked,
 test('fill handler: bad body 400, too much text 413, no key 503', async () => {
   const post = (b: unknown) => new Request('http://x/api/fill', { method: 'POST', body: JSON.stringify(b) })
   expect((await handle(post({}))).status).toBe(400)
-  expect((await handle(post({ ...input, field: 'cost' }))).status).toBe(400)
+  expect((await handle(post({ ...input, field: 'password' }))).status).toBe(400)
   expect((await handle(post({ ...input, text: 'x'.repeat(10_001) }))).status).toBe(413)
   const noKey = await handle(post(input), undefined, async () => { throw new Error('Could not resolve authentication method. Expected the apiKey') })
   expect(noKey.status).toBe(503)
@@ -56,4 +56,14 @@ test('blank SKUs are not reported as duplicates or listed in other issues', () =
   const issues = findIssues(file, suggestMapping(file.headers), REQUIRED)
   expect(issues.find((i) => i.id === 'dup-sku')?.rows).toEqual(['RD-10031'])
   expect(issues.filter((i) => i.id !== 'fill-sku').every((i) => !i.rows.includes(''))).toBe(true)
+})
+
+test('bad quantities can be typed in: a fixed row leaves the card', () => {
+  const file = readFile(sample('ridgeline-distribution_inventory-feed_missing-skus.csv'))
+  const map = suggestMapping(file.headers)
+  const qty = findIssues(file, map, REQUIRED).find((i) => i.id === 'qty-not-number')!
+  expect(qty.fill?.rows.length).toBeGreaterThan(1)
+  const [first, ...rest] = qty.fill!.rows
+  const fixed = { ...file, rows: file.rows.map((r, i) => (i === first ? { ...r, [map.qty!]: '12' } : r)) }
+  expect(findIssues(fixed, map, REQUIRED).find((i) => i.id === 'qty-not-number')!.fill!.rows).toEqual(rest)
 })

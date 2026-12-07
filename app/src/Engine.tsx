@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { columnsToAsk, MONEY_FIELDS, type ColumnMatch } from './lib/columns'
-import { addedHeader, buildProducts, FIELDS, fileProblem, findIssues, isResolved, readFile, rowName, suggestMapping, templateCsv, type FieldKey, type Issue, type Mapping, type ParsedFile, type Product } from './lib/feed'
+import { addedHeader, buildProducts, FIELDS, FILLABLE, fileProblem, findIssues, isResolved, money, readFile, rowName, suggestMapping, templateCsv, type FieldKey, type Issue, type Mapping, type ParsedFile, type Product } from './lib/feed'
 import { MAX_FILL_ROWS } from './lib/fill'
 import { download, Spinner, Tip, usd } from './ui'
 
@@ -61,6 +61,7 @@ export function Upload({ onFile, samples, hint = 'CSV exported from Excel, Googl
 export function MapAndFix({ file, fileName, required, onReady, confirmed }: { file: ParsedFile; fileName: string; required: FieldKey[]; onReady: (p: Product[]) => void; confirmed?: boolean }) {
   const [map, setMap] = useState<Mapping>(() => suggestMapping(file.headers))
   const [answers, setAnswers] = useState<Record<string, string>>({})
+  const [typing, setTyping] = useState<Set<string>>(new Set()) // cards where the supplier chose to type the values
   const ai = useColumnHelp(file, map, setMap, required)
   const toCheck = MONEY_FIELDS.filter((k) => ai.filled[k] && !ai.checked[k])
   // Values typed or pasted on the page, by row index. A whole missing column becomes "SKU (added here)".
@@ -136,6 +137,7 @@ export function MapAndFix({ file, fileName, required, onReady, confirmed }: { fi
           {issues.map((i) => {
             const done = isResolved(i, answers)
             const picked = i.options.find((o) => o.id === answers[i.id])
+            const table = !!i.fill && (FILLABLE.includes(i.fill.field) || typing.has(i.id))
             return (
               <div key={i.id} className={`issue ${done ? 'resolved' : i.blocking ? '' : 'check'}`}>
                 <div className="row" style={{ justifyContent: 'space-between' }}>
@@ -143,12 +145,13 @@ export function MapAndFix({ file, fileName, required, onReady, confirmed }: { fi
                   {done ? <span className="pill ok">{picked!.label}</span> : <span className={`pill ${i.blocking ? 'warn' : ''}`}>{i.blocking ? 'Blocks these products' : 'Worth a look'}</span>}
                 </div>
                 {!done && <p>{i.detail}</p>}
-                {!done && i.fill && <FillTable key={i.id} issue={i} file={eff} map={map} onSave={(v) => saveFill(i, v)} />}
-                {!done && !i.fill && i.rows.length > 0 && <div className="skus">Affects {i.rows.slice(0, 8).join(', ')}{i.rows.length > 8 ? ` and ${i.rows.length - 8} more` : ''}</div>}
+                {!done && table && <FillTable key={i.id} issue={i} file={eff} map={map} onSave={(v) => saveFill(i, v)} />}
+                {!done && !table && i.rows.length > 0 && <div className="skus">Affects {i.rows.slice(0, 8).join(', ')}{i.rows.length > 8 ? ` and ${i.rows.length - 8} more` : ''}</div>}
                 <div className="row">
                   {!done && i.options.map((o, n) => (
-                    <button key={o.id} className={`btn small ${n ? 'secondary' : ''}`} onClick={() => setAnswers({ ...answers, [i.id]: o.id })}>{o.label}</button>
+                    <button key={o.id} className={`btn small ${n || table ? 'secondary' : ''}`} onClick={() => setAnswers({ ...answers, [i.id]: o.id })}>{o.label}</button>
                   ))}
+                  {!done && i.fill && !table && <button className="btn quiet small" onClick={() => setTyping(new Set([...typing, i.id]))}>Type the right {noun(i.fill.field, i.fill.rows.length > 1)}</button>}
                   {done && <button className="btn quiet small" onClick={() => { const a = { ...answers }; delete a[i.id]; setAnswers(a) }}>Change</button>}
                 </div>
               </div>
@@ -176,10 +179,14 @@ export function MapAndFix({ file, fileName, required, onReady, confirmed }: { fi
   )
 }
 
+const NOUN: Partial<Record<FieldKey, [string, string]>> = { sku: ['SKU', 'SKUs'], title: ['product name', 'product names'], qty: ['quantity', 'quantities'], cost: ['price', 'prices'], map: ['MAP', 'MAPs'], upc: ['UPC', 'UPCs'] }
+const noun = (k: FieldKey, plural: boolean) => (NOUN[k] ?? ['value', 'values'])[plural ? 1 : 0]
+
 /** A mini spreadsheet for values missing from the file: the product's name plus only the missing column. */
 function FillTable({ issue, file, map, onSave }: { issue: Issue; file: ParsedFile; map: Mapping; onSave: (values: Record<number, string>) => void }) {
   const { field, rows } = issue.fill!
   const label = FIELDS.find((f) => f.key === field)!.label
+  const col = map[field]
   const [draft, setDraft] = useState<Record<number, string>>({})
   const [pasted, setPasted] = useState<Set<number>>(new Set())
   const [paste, setPaste] = useState<string | null>(null)
@@ -193,9 +200,14 @@ function FillTable({ issue, file, map, onSave }: { issue: Issue; file: ParsedFil
     if (!v) return 'Needed'
     if (field === 'sku' && taken.has(v.toLowerCase())) return 'Already used by another product'
     if (field === 'sku' && rows.some((o) => o !== id && (draft[o] ?? '').trim().toLowerCase() === v.toLowerCase())) return 'Used twice here'
+    if (field === 'qty' && !/^\d+$/.test(v)) return 'Use a whole number, like 12'
+    if ((field === 'cost' || field === 'price' || field === 'map') && money(v) === null) return 'Use a price, like 12.50'
+    if (field === 'upc' && !/^\d{8,14}$/.test(v)) return 'Use the full barcode digits'
     return ''
   }
-  const bad = rows.filter((id) => problem(id))
+  // Save what's filled in; rows left empty stay in the card for its other options.
+  const typed = rows.filter((id) => (draft[id] ?? '').trim())
+  const bad = typed.filter((id) => problem(id))
   const empty = names.filter((n) => !(draft[n.id] ?? '').trim())
   const readPaste = async () => {
     setBusy(true); setMsg('')
@@ -218,13 +230,14 @@ function FillTable({ issue, file, map, onSave }: { issue: Issue; file: ParsedFil
   return (
     <div className="fill stack">
       <table className="data fill-table">
-        <thead><tr><th>Product</th><th>{label}</th></tr></thead>
+        <thead><tr><th>Product</th>{!FILLABLE.includes(field) && <th>In your file</th>}<th>{label}</th></tr></thead>
         <tbody>
           {names.map(({ id, name }) => {
             const p = draft[id] !== undefined ? problem(id) : ''
             return (
               <tr key={id}>
                 <td>{name}</td>
+                {!FILLABLE.includes(field) && <td className="muted">{file.rows[id][col ?? ''] || 'blank'}</td>}
                 <td>
                   <input aria-label={`${label} for ${name}`} aria-invalid={!!p} aria-describedby={p ? `fill-${field}-${id}` : undefined} className={pasted.has(id) ? 'pasted' : ''} value={draft[id] ?? ''} onChange={(e) => { setDraft({ ...draft, [id]: e.target.value }); setPasted((s) => { const n = new Set(s); n.delete(id); return n }) }} />
                   {p && <span className="err-line small-text" id={`fill-${field}-${id}`}>{p}</span>}
@@ -238,7 +251,7 @@ function FillTable({ issue, file, map, onSave }: { issue: Issue; file: ParsedFil
         ? empty.length > 0 && <p className="small-text muted">Have them somewhere else, like an email or a list? <button className="link" onClick={() => setPaste('')}>Paste them and we’ll fill them in</button></p>
         : (
           <div className="stack">
-            <label className="field">Paste the text with your {label === 'SKU' ? 'SKUs' : `${label.toLowerCase()}s`}<textarea rows={5} value={paste} onChange={(e) => setPaste(e.target.value)} /></label>
+            <label className="field">Paste the text with your {noun(field, true)}<textarea rows={5} value={paste} onChange={(e) => setPaste(e.target.value)} /></label>
             <div className="row">
               <button className="btn small" disabled={!paste.trim() || busy} onClick={readPaste}>{busy ? <><Spinner />Reading…</> : 'Fill them in'}</button>
               <button className="btn quiet small" onClick={() => setPaste(null)}>Cancel</button>
@@ -249,8 +262,8 @@ function FillTable({ issue, file, map, onSave }: { issue: Issue; file: ParsedFil
         )}
       <div role="status" aria-live="polite" className="small-text">{msg}</div>
       <div className="row">
-        <button className="btn small" disabled={bad.length > 0} onClick={() => onSave(Object.fromEntries(rows.map((id) => [id, draft[id].trim()])))}>Save {rows.length} {label === 'SKU' ? (rows.length === 1 ? 'SKU' : 'SKUs') : label.toLowerCase() + (rows.length === 1 ? '' : 's')}</button>
-        {bad.length > 0 && <span className="small-text muted">{bad.length} still {bad.length === 1 ? 'needs' : 'need'} a value or a fix</span>}
+        <button className="btn small" disabled={!typed.length || bad.length > 0} onClick={() => onSave(Object.fromEntries(typed.map((id) => [id, draft[id].trim()])))}>Save {typed.length ? `${typed.length} ` : ''}{noun(field, typed.length !== 1)}</button>
+        {bad.length > 0 ? <span className="small-text muted">{bad.length} {bad.length === 1 ? 'needs' : 'need'} a fix</span> : typed.length > 0 && typed.length < rows.length && <span className="small-text muted">The {rows.length - typed.length} left empty stay in this card</span>}
       </div>
     </div>
   )
