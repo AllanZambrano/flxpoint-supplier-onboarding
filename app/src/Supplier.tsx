@@ -38,7 +38,6 @@ export function SupplierFlow({ supplier, update, notify, mail, openGuide }: Omit
   const [products, setProducts] = useState(0)
   const [orders, setOrders] = useState<{ orders: string; tracking: string; shipping: string; ways: Pick<Mix, 'orders' | 'tracking'> } | null>(null)
   const [startedAt, setStartedAt] = useState<number | null>(null)
-  const [finishedAt, setFinishedAt] = useState<number | null>(null)
   const [actingAs, setActingAs] = useState(supplier.contact.replace(/ \(.*\)/, ''))
   const [saving, setSaving] = useState('')
   const [frequency, setFrequency] = useState('')
@@ -66,8 +65,6 @@ export function SupplierFlow({ supplier, update, notify, mail, openGuide }: Omit
     }, n > step ? 700 : 350)
   }
 
-  const elapsed = startedAt ? Math.floor(((finishedAt ?? Date.now()) - startedAt) / 1000) : 0
-  const spoken = `${Math.floor(elapsed / 60)} min ${elapsed % 60} sec`
   const flow: Flow = { supplier, actingAs, setActingAs, update, notify, mail }
   const sent = step === 6
   // What was finally chosen per job: the connection's ways plus the orders and tracking picks from step 4.
@@ -167,7 +164,6 @@ export function SupplierFlow({ supplier, update, notify, mail, openGuide }: Omit
                 {(!jobsTested || !businessDone) && <span className="small-text muted still-needed" role="status">Still needed: {[!jobsTested && 'test the 4 jobs', !business.terms && 'payment terms', !business.w9 && 'W-9', !business.returns && 'returns'].filter(Boolean).join(', ')}</span>}
                 <BusyButton className="btn" disabled={!jobsTested || !businessDone} title={!jobsTested ? 'Test the 4 jobs first' : !businessDone ? 'Answer the business details first' : undefined} busyText="Sending to Coastline…" ms={1400} onClick={() => {
                   const end = Date.now()
-                  setFinishedAt(end)
                   setStep(6)
                   const mins = Math.max(1, Math.round((end - (startedAt ?? end)) / 60000))
                   update(supplier.id, { step: 6, status: 'ready for review', waitingOn: 'You', path, mix: path === 'mixed' ? final ?? undefined : undefined, business: business as Business, productCount: products, minutes: mins, jobs: jobs.map(({ name, how, when }) => ({ name, how, when })), lastActivity: `Sent for review just now · took ${mins} min` })
@@ -182,11 +178,7 @@ export function SupplierFlow({ supplier, update, notify, mail, openGuide }: Omit
             <section className="stack">
               <h1>Sent. You're all set.</h1>
               <p className="lede">Dana at Coastline will switch you on, and you'll get an email when your products are live. Your first orders arrive {{ shopify: 'in your Shopify admin', api: 'when your code polls for them', edi: 'as 850s in /out', email: 'in your orders inbox', files: 'in your orders folder', web: 'in your orders folder' }[final?.orders ?? 'files']}.</p>
-              <div className="card">
-                <p className="muted small-text">Your time in this setup</p>
-                <p style={{ fontFamily: 'var(--display)', fontSize: '2.6rem', lineHeight: 1.1 }}>{spoken}</p>
-                <p className="muted small-text" style={{ marginTop: 6 }}>Everything was settled on this page, so there’s nothing to chase by email.</p>
-              </div>
+              <p className="muted small-text">Everything was settled on this page, so there’s nothing to chase by email.</p>
             </section>
           )}
         </div>
