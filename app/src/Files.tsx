@@ -29,7 +29,7 @@ const FREQUENCIES = ['Every hour', 'Every 4 hours', 'Once a day']
 /** `stockBy` names the other connection carrying price and quantity in a mix; then the file is the catalog only, read nightly. */
 export function FilesPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onBack: () => void; onDone: (n: number, frequency: string, where?: string) => void; stockBy?: string }) {
   const { supplier } = flow
-  const [where, setWhere] = useState<'hosted' | 'own' | null>(null)
+  const [where, setWhere] = useState<'hosted' | 'own'>('hosted') // most suppliers don't run a server: start with ours
   const domain = supplier.email.split('@')[1]
   const [server, setServer] = useState<Server>({ host: '', port: '22', user: '', pass: '', folder: '' })
   const [result, setResult] = useState<ReturnType<typeof testConnection> | null>(null)
@@ -55,23 +55,15 @@ export function FilesPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onBac
 
       <div className="card stack">
         <div className="panel-title">
-          <h2>Where will the file live?</h2>
+          <h2>{where === 'own' ? 'Your server' : 'Your folder'}</h2>
           {handoff.button}
         </div>
         {handoff.notice}
         {!handoff.waiting && (
           <>
-            <div className="choices two">
-              <button className="choice" aria-pressed={where === 'hosted'} onClick={() => { setWhere('hosted'); handoff.handBack() }}>
-                <b>Use a folder we host for you</b><span>Easiest. Nothing to set up on your side.</span>
-              </button>
-              <button className="choice" aria-pressed={where === 'own'} onClick={() => setWhere('own')}>
-                <b>Use our own server</b><span>You already send files from an SFTP server.</span>
-              </button>
-            </div>
-
             {where === 'hosted' && (
               <div className="stack">
+                <p className="muted">We made a folder for {supplier.name}. Whoever exports your file, or your system, drops a new one here on a schedule.</p>
                 <table className="data" style={{ fontSize: 14 }}>
                   <tbody>
                     <tr><td className="muted" style={{ width: 140 }}>Server</td><td>sftp.flxpoint.com, port 22</td></tr>
@@ -81,6 +73,7 @@ export function FilesPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onBac
                   </tbody>
                 </table>
                 <SecurityNote>Only people signed in to {supplier.name}’s setup can see this password, and we never email it. In the real product, sign-in and an audit log would protect this page.</SecurityNote>
+                <p className="small-text muted">Already send files from your own SFTP server? <button className="link" onClick={() => setWhere('own')}>Use your server instead</button></p>
               </div>
             )}
 
@@ -118,6 +111,7 @@ export function FilesPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onBac
                 )}
                 {result && !result.ok && <p className="err-line" role="alert">{result.why}</p>}
                 <SecurityNote>The password is encrypted and stored with this connection, never sent by email. In the real product, an SSH key would be the better option.</SecurityNote>
+                <p className="small-text muted">No server of your own? <button className="link" onClick={() => { setWhere('hosted'); setResult(null); handoff.handBack() }}>Use a folder we host instead</button></p>
               </div>
             )}
           </>
