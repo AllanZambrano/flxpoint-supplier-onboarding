@@ -117,7 +117,7 @@ export function Resources({ focus, guide }: { focus?: string; guide?: { name: st
             <li>Allow Flxpoint's IP addresses through your firewall on port 22.</li>
             <li>Enter the details in the setup page. We test the connection right there and tell you what's wrong in plain words.</li>
           </ol>
-          <p className="small-text muted">Each new file needs a new name, or it's skipped. We read the newest file in the folder. Duplicate SKUs keep only the first row.</p>
+          <p className="small-text muted">Each new file needs a new name, or it's skipped. We read the newest file in the folder. If a SKU appears twice, we ask which row to keep.</p>
           {!forSupplier && <Chart src="files.html" title="The files flow" />}
         </section>
     ),
@@ -228,7 +228,7 @@ export function Resources({ focus, guide }: { focus?: string; guide?: { name: st
             <li>For your own SFTP server, give us the public key only and limit the user to one folder.</li>
             {forSupplier
               ? <li>Coastline never asks for a password by email or phone. If someone does, don’t reply; tell your Coastline contact.</li>
-              : <li>The AI summary sees issue titles and fixes, never credentials or files.</li>}
+              : <li>AI (Claude, by Anthropic) only sees what it needs: a price list the supplier chose to have read, column names with 5 example values, or issue titles for Dana’s summary. Never passwords, keys or tax IDs.</li>}
           </ul>
         </section>
     ),

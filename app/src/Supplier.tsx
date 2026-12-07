@@ -130,16 +130,21 @@ export function SupplierFlow({ supplier, update, notify, mail, openGuide }: Omit
             </section>
           )}
 
-          {step === 3 && path === 'shopify' && <ShopifyPath flow={flow} onBack={() => go(2)} onDone={(n) => { setProducts(n); go(4) }} />}
-          {step === 3 && path === 'files' && <FilesPath flow={flow} onBack={() => go(2)} onDone={(n, f, w) => {
-            setProducts(n)
-            setFrequency(f)
-            setWhere(w ?? '')
-            go(4)
-          }} />}
-          {step === 3 && path === 'edi' && <EdiPath flow={flow} onBack={() => go(2)} onDone={(n, f, note) => { setProducts(n); setFrequency(f); setWhere(note ?? ''); go(4) }} />}
-          {step === 3 && path === 'api' && <ApiPath flow={flow} onBack={() => go(2)} onDone={(n, f) => { setProducts(n); setFrequency(f); go(4) }} />}
-          {step === 3 && path === 'mixed' && <MixedPath flow={flow} onBack={() => go(2)} initial={mix} onDone={(n, f, m) => { setProducts(n); setFrequency(f); setMix(m); go(4, m) }} />}
+          {/* Kept mounted once reached, so going back to step 2 and returning doesn't wipe the upload and answers. */}
+          {maxStep >= 3 && !sent && (
+            <div hidden={step !== 3}>
+            {path === 'shopify' && <ShopifyPath flow={flow} onBack={() => go(2)} onDone={(n) => { setProducts(n); go(4) }} />}
+            {path === 'files' && <FilesPath flow={flow} onBack={() => go(2)} onDone={(n, f, w) => {
+              setProducts(n)
+              setFrequency(f)
+              setWhere(w ?? '')
+              go(4)
+            }} />}
+            {path === 'edi' && <EdiPath flow={flow} onBack={() => go(2)} onDone={(n, f, note) => { setProducts(n); setFrequency(f); setWhere(note ?? ''); go(4) }} />}
+            {path === 'api' && <ApiPath flow={flow} onBack={() => go(2)} onDone={(n, f) => { setProducts(n); setFrequency(f); go(4) }} />}
+            {path === 'mixed' && <MixedPath flow={flow} onBack={() => go(2)} initial={mix} onDone={(n, f, m) => { setProducts(n); setFrequency(f); setMix(m); go(4, m) }} />}
+            </div>
+          )}
 
           {step === 4 && setup && <OrdersStep key={JSON.stringify(setup)} setup={setup} supplier={supplier} onBack={() => go(3)} onDone={(o) => { setOrders(o); go(5) }} />}
 

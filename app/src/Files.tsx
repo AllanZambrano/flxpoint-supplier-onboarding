@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { FileProblem, MapAndFix, NeedsTable, Upload, useFile } from './Engine'
 import type { FieldKey } from './lib/feed'
 import type { Flow } from './Supplier'
@@ -35,6 +35,7 @@ export function FilesPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onBac
   const [result, setResult] = useState<ReturnType<typeof testConnection> | null>(null)
   const handoff = useHandoff(flow, 'the server setup', { name: 'Priya Shah', email: 'priya@ridgeline-example.com' })
   const [ready, setReady] = useState<number | null>(null)
+  const stockCard = useRef<HTMLDivElement>(null)
   const [frequency, setFrequency] = useState('')
   const tooSlow = FREQUENCIES.indexOf(frequency) > FREQUENCIES.indexOf(supplier.req.frequency)
   const [reveal, setReveal] = useState(false)
@@ -70,15 +71,16 @@ export function FilesPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onBac
         ]} />
       )}
 
-      {loaded?.checked && !handoff.asColleague && (
-        <>
+      {/* Hidden, not removed, while a colleague does the server step: the owner's answers must survive the hand-back. */}
+      {loaded?.checked && (
+        <div className="stack" hidden={handoff.asColleague}>
           <div className="row" style={{ justifyContent: 'flex-end' }}><button className="btn quiet small" onClick={clear}>Use a different file</button></div>
-          <MapAndFix key={loaded.name} file={loaded.file} fileName={loaded.name} required={required} onReady={(p) => setReady(p.length)} confirmed={ready !== null} />
-        </>
+          <MapAndFix key={loaded.name} file={loaded.file} fileName={loaded.name} required={required} onReady={(p) => { setReady(p.length); requestAnimationFrame(() => stockCard.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })) }} confirmed={ready !== null} />
+        </div>
       )}
 
       {(ready !== null || handoff.asColleague) && (
-        <div className="card stack">
+        <div className="card stack" ref={stockCard}>
           <div className="panel-title">
             <h2>{stockBy ? 'Send catalog updates' : 'Keep your stock up to date'}</h2>
             {handoff.button}

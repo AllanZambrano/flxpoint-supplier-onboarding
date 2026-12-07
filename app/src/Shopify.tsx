@@ -31,14 +31,17 @@ export function ShopifyPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onB
   const policy = list?.checked ? readPolicyNotes(list.file.notes) : null
   const madeToOrder = matches?.filter((m) => m.madeToOrder) ?? []
   const retailMatches = matches?.every((m) => m.priceListRetail === m.item.retail)
+  const unpriced = matches?.filter((m) => m.cost === null) ?? []
 
   const costsReady = costWay === 'discount' || (costWay === 'list' && matches)
   const questions = costWay === 'list' && policy
-    ? [policy.dropshipPricingDiffers && 'dropship', madeToOrder.length && 'mto', (policy.noAmazon || policy.mapIsRetail) && 'map'].filter(Boolean) as string[]
+    ? [unpriced.length && 'unpriced', policy.dropshipPricingDiffers && 'dropship', madeToOrder.length && 'mto', (policy.noAmazon || policy.mapIsRetail) && 'map'].filter(Boolean) as string[]
     : []
   const open = questions.filter((q) => !answers[q])
   const excludeCustom = answers.mto === 'yes'
-  const count = SHOPIFY_CATALOG.length - (excludeCustom ? 1 : 0)
+  const custom = (m: { item: { product: string } }) => excludeCustom && /custom label/i.test(m.item.product)
+  // Only products with a price to Coastline can go live; unpriced ones wait for a fuller list.
+  const count = matches ? matches.filter((m) => m.cost !== null && !custom(m)).length : SHOPIFY_CATALOG.length - (excludeCustom ? 1 : 0)
 
   return (
     <section className="stack">
@@ -57,8 +60,9 @@ export function ShopifyPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onB
                 <span className="muted">.myshopify.com</span>
               </div>
             </label>
+            {store && !/^[a-z0-9][a-z0-9-]*$/i.test(store) && <p className="err-line" role="alert">Use just the store name from your Shopify address, like saltmarsh-candle-co: letters, numbers and dashes.</p>}
             <div className="row">
-              <button className="btn" disabled={!store} onClick={() => setInstalling(true)}>Install in Shopify</button>
+              <button className="btn" disabled={!/^[a-z0-9][a-z0-9-]*$/i.test(store)} onClick={() => setInstalling(true)}>Install in Shopify</button>
               <span className="muted small-text">Opens Shopify. You approve once, then come back here.</span>
             </div>
           </>
@@ -141,6 +145,11 @@ export function ShopifyPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onB
       {costWay === 'list' && policy && (
         <div className="stack">
           <h2>A few things we noticed</h2>
+          {unpriced.length > 0 && (
+            <Question id="unpriced" answers={answers} setAnswers={setAnswers} title={`${unpriced.length} Shopify product${unpriced.length === 1 ? ' isn’t' : 's aren’t'} on your price list`}
+              body={<>{unpriced.map((m) => m.item.product + (m.item.scent ? ` (${m.item.scent})` : '')).join(' and ')} {unpriced.length === 1 ? 'has' : 'have'} no price to Coastline, so we can’t list {unpriced.length === 1 ? 'it' : 'them'} yet. Leave {unpriced.length === 1 ? 'it' : 'them'} out for now, or use a different file above that includes {unpriced.length === 1 ? 'it' : 'them'}.</>}
+              options={[['leave', 'Leave them out for now']]} />
+          )}
           {policy.dropshipPricingDiffers && (
             <Question id="dropship" answers={answers} setAnswers={setAnswers} title="Is wholesale also your dropship price?"
               body={<>Your price list says <q>Call or text Jenna for dropship pricing!!</q> Coastline orders ship one at a time, straight to shoppers.</>}
