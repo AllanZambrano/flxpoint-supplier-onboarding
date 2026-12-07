@@ -363,7 +363,7 @@ th:nth-last-child(-n+2) .tip.wide { left: auto; right: 0; }
 .demo-creds b, .demo-creds span { display: block; }
 .demo-creds b { color: var(--ink); }
 .demo-creds code { background: #fff; padding: 1px 5px; border-radius: 4px; }
-@media (max-width: 900px) { .login { grid-template-columns: 1fr; padding: 20px; } .login-hero { padding: 32px 26px; } .login-hero h1 { font-size: 1.9rem; } .usermenu .who { display: none; } }
+@media (max-width: 900px) { .login { grid-template-columns: 1fr; padding: 20px; } .login-hero { padding: 28px 24px; min-height: 0; } .login-points, .login-powered { display: none; } .login-hero h1 { font-size: 1.9rem; } .usermenu .who { display: none; } }
 
 /* access controls */
 .access { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
@@ -629,6 +629,7 @@ ul.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 /* Fill in missing values on the page: product name plus only the missing column */
 .fill-table { max-width: 640px; }
 .fill-table td:first-child { width: 60%; }
+@media (max-width: 640px) { .fill-table td:first-child { width: auto; } .fill-table input { min-width: 96px; } }
 .fill-table input { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
 .fill-table input.pasted { background: var(--brand-soft); border-color: var(--brand); }
 .fill-table input[aria-invalid="true"] { border-color: var(--alert); }
