@@ -30,9 +30,9 @@ export const ACCOUNTS: Record<string, Account> = {
     timeline: [{ when: '2 h ago', text: 'Connected their Shopify store' }, { when: '25 min ago', text: 'Started orders and shipping' }],
   },
   cedar: { connection: [], uploads: [], issues: [], timeline: [{ when: 'Yesterday', text: 'Opened the setup link' }] },
-  tidewater: {
-    connection: [['Method', 'Folder hosted by Flxpoint'], ['Folder', 'sftp.flxpoint.com /coastline/tidewater'], ['Last file', 'tidewater_stock.csv, 2 h ago']],
-    uploads: [{ name: 'tidewater_stock.csv', when: '2 h ago', kind: 'csv', summary: '112 rows, all read', text: 'SKU,Product,Cost,Retail,Qty\nTW-MUG-01,Stoneware Mug Sand,9.50,22.00,140\nTW-MUG-02,Stoneware Mug Slate,9.50,22.00,96\nTW-BWL-01,Serving Bowl Large,21.00,48.00,32\nTW-PLT-04,Dinner Plate Set of 4,28.00,64.00,0' }],
+  larkspur: {
+    connection: [['Method', 'Folder hosted by Flxpoint'], ['Folder', 'sftp.flxpoint.com /coastline/larkspur'], ['Last file', 'larkspur_stock.csv, 2 h ago']],
+    uploads: [{ name: 'larkspur_stock.csv', when: '2 h ago', kind: 'csv', summary: '112 rows, all read', text: 'SKU,Product,Cost,Retail,Qty\nLK-MUG-01,Stoneware Mug Sand,9.50,22.00,140\nLK-MUG-02,Stoneware Mug Slate,9.50,22.00,96\nLK-BWL-01,Serving Bowl Large,21.00,48.00,32\nLK-PLT-04,Dinner Plate Set of 4,28.00,64.00,0' }],
     issues: [],
     timeline: [{ when: 'Nov 21', text: 'Went live with 112 products · took 14 min' }],
   },

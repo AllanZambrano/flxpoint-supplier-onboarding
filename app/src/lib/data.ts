@@ -55,7 +55,7 @@ export const SEED: Supplier[] = [
   { id: 'northfork', name: 'Northfork Rug Co.', contact: 'Leah Park', email: 'leah@northfork-example.com', path: 'files', step: 3, waitingOn: 'Dev Patel (IT)', lastActivity: 'Leah sent the server details to Dev · 3 h ago', stalled: false, status: 'in progress', req: DEFAULT_REQ },
   { id: 'lumen', name: 'Lumen Glassworks', contact: 'Owen Hart', email: 'owen@lumen-example.com', path: 'shopify', step: 4, waitingOn: 'Owen Hart', lastActivity: 'Active 25 min ago', stalled: false, status: 'in progress', req: DEFAULT_REQ },
   { id: 'cedar', name: 'Cedar & Pine Goods', contact: 'Maya Chen', email: 'maya@cedarpine-example.com', step: 1, waitingOn: 'Maya Chen', lastActivity: 'Opened the link yesterday', stalled: false, status: 'in progress', req: DEFAULT_REQ },
-  { id: 'tidewater', name: 'Tidewater Ceramics', contact: 'Sam Lee', email: 'sam@tidewater-example.com', path: 'files', step: 6, waitingOn: '—', lastActivity: 'Live since Nov 21 · took 14 min', stalled: false, status: 'live', productCount: 112, minutes: 14, req: DEFAULT_REQ },
+  { id: 'larkspur', name: 'Larkspur Ceramics', contact: 'Sam Lee', email: 'sam@larkspur-example.com', path: 'files', step: 6, waitingOn: '—', lastActivity: 'Live since Nov 21 · took 14 min', stalled: false, status: 'live', productCount: 112, minutes: 14, req: DEFAULT_REQ },
   { id: 'pinecrest', name: 'Pinecrest Pottery', contact: 'Rosa Diaz', email: 'rosa@pinecrest-example.com', path: 'shopify', step: 6, waitingOn: '—', lastActivity: 'Live since Nov 18 · took 9 min', stalled: false, status: 'live', productCount: 36, minutes: 9, req: DEFAULT_REQ },
   { id: 'bayside', name: 'Bayside Textiles', contact: 'Tom Reyes', email: 'tom@bayside-example.com', path: 'files', step: 6, waitingOn: '—', lastActivity: 'Live since Nov 12 · took 21 min', stalled: false, status: 'live', productCount: 240, minutes: 21, req: DEFAULT_REQ },
   { id: 'driftwood', name: 'Driftwood Home Supply', contact: 'API team', email: 'api@driftwood-example.com', path: 'api', step: 6, waitingOn: '—', lastActivity: 'Live since Nov 4 · took 18 min', stalled: false, status: 'live', productCount: 1380, minutes: 18, req: DEFAULT_REQ },
@@ -70,7 +70,7 @@ export const SEED_ACTIVITY: Activity[] = [
   { who: 'Northfork Rug Co.', text: 'Leah sent the server details to Dev Patel (IT)', when: '3 h ago' },
   { who: 'Summit National', text: 'got a second automatic reminder', when: 'Yesterday' },
   { who: 'Cedar & Pine Goods', text: 'opened their setup link', when: 'Yesterday' },
-  { who: 'Tidewater Ceramics', text: 'went live with 112 products', when: 'Nov 21' },
+  { who: 'Larkspur Ceramics', text: 'went live with 112 products', when: 'Nov 21' },
 ]
 
 /** What the Flxpoint Shopify app reads from Saltmarsh's store (mocked). Prices here are retail. */

@@ -10,6 +10,7 @@ import { BusyButton, Check, Modal, Progress, SecurityNote, usd } from './ui'
 const SAMPLE_CSV = 'saltmarsh-candle-co_price-list_emailed.csv'
 const SAMPLE_PDF = 'saltmarsh-candle-co_price-list.pdf'
 const SAMPLE_EMAIL = 'saltmarsh-candle-co_price-list_email.txt'
+const SAMPLE_PHOTO = 'saltmarsh-candle-co_price-list_photo.jpg'
 
 export function ShopifyPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onBack: () => void; onDone: (n: number) => void; stockBy?: string }) {
   const { supplier } = flow
@@ -89,7 +90,9 @@ export function ShopifyPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onB
               <Upload onFile={setList} accept={AI_ACCEPT}
                 onRaw={(f) => { const kind = aiKind(f); if (kind === 'other-image') setNotImage(f.name); else if (kind) { setNotImage(''); setAi({ kind, file: f }) } return !!kind }}
                 samples={[{ label: 'Use my emailed price list (sample)', file: SAMPLE_CSV }]}
-                extra={<button className="btn quiet" onClick={() => fetch(`/samples/${SAMPLE_PDF}`).then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => setAi({ kind: 'pdf', file: new File([b], SAMPLE_PDF, { type: 'application/pdf' }) })).catch(() => setNotImage('the sample PDF'))}>Use my price list PDF (sample)</button>}
+                extra={([['pdf', SAMPLE_PDF, 'application/pdf', 'Use my price list PDF (sample)'], ['image', SAMPLE_PHOTO, 'image/jpeg', 'Use a photo of my price list (sample)']] as const).map(([kind, name, type, label]) => (
+                  <button key={name} className="btn quiet" onClick={() => fetch(`/samples/${name}`).then((r) => (r.ok ? r.blob() : Promise.reject())).then((b) => setAi({ kind, file: new File([b], name, { type }) })).catch(() => setNotImage(`the sample ${kind === 'pdf' ? 'PDF' : 'photo'}`))}>{label}</button>
+                ))}
                 hint="A spreadsheet (CSV), a PDF, or a photo of your printed list." />
               {notImage && <p className="err-line" role="alert">We can’t read {notImage}. Save it as a JPG, PNG or PDF and try again.</p>}
               <p className="small-text muted">No file? <button className="link" onClick={() => setAi('paste')}>Paste the email with your prices instead</button>. PDFs, photos and pasted text are read by Claude (Anthropic) to fill in the table; spreadsheets are read in your browser.</p>
