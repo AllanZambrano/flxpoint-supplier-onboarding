@@ -69,7 +69,7 @@ export function SupplierFlow({ supplier, update, notify, mail, openGuide }: Omit
   const sent = step === 6
   // What was finally chosen per job: the connection's ways plus the orders and tracking picks from step 4.
   const final: Mix | null = setup && orders ? { ...(typeof setup === 'string' ? mixOf(setup) : setup), ...orders.ways } : null
-  const jobs = final && orders ? jobsFor(final, frequency || supplier.req.frequency, products, orders.orders, orders.tracking) : []
+  const jobs = final && orders ? jobsFor(final, frequency || supplier.req.frequency, products, orders.orders, orders.tracking, where === 'Your Google Sheet') : []
 
   return (
     <div className="shell">

@@ -11,9 +11,9 @@ export interface Job extends JobSummary {
   test: string
 }
 
-export function jobsFor(setup: PathKey | Mix, frequency: string, products: number, ordersHow?: string, trackingHow?: string): Job[] {
+export function jobsFor(setup: PathKey | Mix, frequency: string, products: number, ordersHow?: string, trackingHow?: string, sheet = false): Job[] {
   const m = typeof setup === 'string' ? mixOf(setup) : setup
-  const catalogHow = { shopify: 'From your Shopify store', api: 'You push with PUT /inventory/variants', edi: 'Your 846 in /in, plus the catalog file', files: 'From the newest file in your folder' } as Record<Way, string>
+  const catalogHow = { shopify: 'From your Shopify store', api: 'You push with PUT /inventory/variants', edi: 'Your 846 in /in, plus the catalog file', files: sheet ? 'From your Google Sheet' : 'From the newest file in your folder' } as Record<Way, string>
   const stockHow = { ...catalogHow, api: 'You push changes with PUT /inventory/variants', edi: 'Your 846 inventory advice in /in' } as Record<Way, string>
   const o = m.orders, t = m.tracking
   return [
