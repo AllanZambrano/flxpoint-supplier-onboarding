@@ -419,8 +419,8 @@ th:nth-last-child(-n+2) .tip.wide { left: auto; right: 0; }
 .help .card { padding: 18px 20px; }
 .help ul { margin: 10px 0 0; padding-left: 18px; font-size: 13px; color: var(--ink-2); display: grid; gap: 6px; }
 .help-contact { display: flex; gap: 12px; align-items: flex-start; }
-.help-contact b, .help-contact span, .help-contact a { display: block; font-size: 13px; }
-.help-contact span { color: var(--muted); }
+.help-contact div > b, .help-contact div > span, .help-contact div > a { display: block; font-size: 13px; }
+.help-contact div > span { color: var(--muted); }
 .help-contact a { color: var(--brand); margin-top: 4px; }
 @media (max-width: 1280px) { .main-grid { grid-template-columns: minmax(0, 820px); } .help { display: none; } }
 .lede { font-size: 1.05rem; color: var(--ink-2); max-width: 62ch; margin-top: 8px; }
