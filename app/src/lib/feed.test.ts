@@ -40,7 +40,7 @@ test('Saltmarsh price list: skips title rows, keeps notes, flags missing SKU', (
   const policy = readPolicyNotes(file.notes)
   expect(policy).toMatchObject({ noAmazon: true, mapIsRetail: true, dropshipPricingDiffers: true })
   const issues = findIssues(file, suggestMapping(file.headers), REQUIRED)
-  expect(issues[0].id).toBe('missing-columns')
+  expect(issues[0]).toMatchObject({ id: 'fill-sku', fill: { field: 'sku', column: true } }) // no SKUs: typed in on the page, not re-uploaded
 })
 
 test('template maps back onto itself', () => {

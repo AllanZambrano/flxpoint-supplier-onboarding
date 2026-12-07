@@ -111,6 +111,21 @@ export interface Issue {
   detail: string
   rows: string[] // SKUs affected
   options: { id: Choice; label: string }[]
+  /** Values the supplier can type or paste on the page instead of re-uploading. `rows` are indexes into file.rows. */
+  fill?: { field: FieldKey; rows: number[]; column: boolean }
+}
+
+/** Fields a supplier can fill in on the page. Prices and stock have their own checks and options. */
+export const FILLABLE: FieldKey[] = ['sku', 'title']
+/** The header a column filled in on the page gets, e.g. "SKU (added here)". */
+export const addedHeader = (k: FieldKey) => `${FIELDS.find((f) => f.key === k)!.label} (added here)`
+
+/** A short way to name a row in the fill table: its name plus any colour, size or scent. */
+export function rowName(r: Record<string, string>, map: Mapping, headers: string[], field: FieldKey): string {
+  const lead = field === 'title' ? r[map.sku ?? ''] : r[map.title ?? '']
+  const extra = headers.filter((h) => /colou?r|size|scent|variant|style/i.test(h)).map((h) => r[h]).filter(Boolean)
+  const parts = [lead?.trim(), ...extra].filter(Boolean)
+  return parts.length ? parts.join(' · ') : Object.values(r).filter(Boolean).slice(0, 2).join(' · ')
 }
 
 export interface Product {
@@ -132,7 +147,19 @@ function parentSkus(file: ParsedFile) {
 
 export function findIssues(file: ParsedFile, map: Mapping, required: FieldKey[]): Issue[] {
   const issues: Issue[] = []
-  const missing = required.filter((k) => !map[k])
+  const parentSet = parentSkus(file)
+  const sellable = file.rows.map((r, i) => [r, i] as const).filter(([r]) => !parentSet.has(r[map.sku ?? '']))
+  // SKU and name can be typed or pasted on the page: a whole missing column, or a few blank cells.
+  for (const k of FILLABLE.filter((f) => required.includes(f))) {
+    const label = FIELDS.find((f) => f.key === k)!.label
+    if (!map[k]) {
+      issues.push({ id: `fill-${k}`, blocking: true, title: `Your file has no ${label} column`, detail: `Coastline needs a ${label.toLowerCase()} for every product. If the column has a different name, pick it in the matching above. Otherwise, add them here.`, rows: [], options: [], fill: { field: k, rows: sellable.map(([, i]) => i), column: true } })
+      continue
+    }
+    const blank = sellable.filter(([r]) => !r[map[k]!]?.trim())
+    if (blank.length) issues.push({ id: `fill-${k}`, blocking: true, title: `${blank.length} ${blank.length === 1 ? 'product has' : 'products have'} no ${label}`, detail: `Add ${blank.length === 1 ? 'it' : 'them'} here, no need to upload the file again.`, rows: k === 'sku' ? [''] : blank.map(([r]) => r[map.sku ?? '']), options: [{ id: 'hide', label: 'Hide these products for now' }], fill: { field: k, rows: blank.map(([, i]) => i), column: false } })
+  }
+  const missing = required.filter((k) => !map[k] && !FILLABLE.includes(k))
   if (missing.length) {
     const names = missing.map((k) => FIELDS.find((f) => f.key === k)!.label)
     issues.push({

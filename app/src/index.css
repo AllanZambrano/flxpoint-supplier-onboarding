@@ -626,3 +626,10 @@ ul.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 @media (max-width: 640px) { .flow-strip { grid-template-columns: 1fr; } }
 .help-guide { display: block; margin-top: 6px; font-size: 13px; color: var(--brand); }
 [hidden] { display: none !important; } /* .stack and friends set display, which would otherwise beat the hidden attribute */
+/* Fill in missing values on the page: product name plus only the missing column */
+.fill-table { max-width: 640px; }
+.fill-table td:first-child { width: 60%; }
+.fill-table input { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+.fill-table input.pasted { background: var(--brand-soft); border-color: var(--brand); }
+.fill-table input[aria-invalid="true"] { border-color: var(--alert); }
+.fill-table .err-line { display: block; margin-top: 4px; }

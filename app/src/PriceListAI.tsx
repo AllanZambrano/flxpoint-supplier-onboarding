@@ -57,7 +57,7 @@ export function AiReader({ source, onUse, onCancel, onCsvSample }: { source: Sou
 
   if ('busy' in state) return (
     <div className="card row" style={{ justifyContent: 'space-between' }}>
-      <p className="busy small-text" role="status"><Spinner />Reading {name} with Claude… this takes a few seconds.</p>
+      <p className="busy small-text" role="status"><Spinner />Reading {name}… this takes a few seconds.</p>
       <button className="btn quiet small" onClick={onCancel}>Cancel</button>
     </div>
   )
@@ -81,16 +81,16 @@ export function AiReader({ source, onUse, onCancel, onCsvSample }: { source: Sou
   const use = () => onUse(rowsToCsv({
     notes: read.notes,
     rows: cells.map((c) => ({ ...c, wholesale: c.wholesale.replace(/[$\s]/g, ''), retail: c.retail.replace(/[$\s]/g, '') })),
-  }), name.replace(/\.[^.]+$/, '') + ' (read by Claude).csv')
+  }), name.replace(/\.[^.]+$/, '') + ' (read by us).csv')
 
   return (
     <div className="card stack">
       <div className="panel-title">
         <h2>We read {cells.length} products from {source.kind === 'text' ? 'your email' : source.kind === 'pdf' ? 'your PDF' : 'your photo'}. Check them before we use them.</h2>
-        <span className="pill ai">Read by Claude</span>
+        <span className="pill ai">Read from your file</span>
       </div>
       <p className="small-text muted">
-        Claude copied these from {name}; it doesn’t change prices. {read.unsure.length > 0 ? `It wasn’t sure about ${read.unsure.length} highlighted cell${read.unsure.length === 1 ? '' : 's'} (listed below the table). ` : ''}Edit anything that’s wrong, then use them.
+        We copied these from {name} without changing any prices. {read.unsure.length > 0 ? `We weren’t sure about ${read.unsure.length} highlighted cell${read.unsure.length === 1 ? '' : 's'} (listed below the table). ` : ''}Edit anything that’s wrong, then use them.
       </p>
       {read.notes.length > 0 && (
         <div className="notice small-text"><b>Also on your list:</b><ul style={{ margin: '4px 0 0', paddingLeft: 20 }}>{read.notes.map((n, i) => <li key={i}>{n}</li>)}</ul></div>
@@ -140,7 +140,7 @@ export function PasteBox({ onRead, onCancel, sample }: { onRead: (text: string) 
         <button className="btn quiet small" onClick={() => loadSample(sample).then(setText)}>Paste my pricing email (sample)</button>
         <div className="row">
           <button className="btn quiet" onClick={onCancel}>Cancel</button>
-          <button className="btn" disabled={!text.trim()} onClick={() => onRead(text)}>Read it with Claude</button>
+          <button className="btn" disabled={!text.trim()} onClick={() => onRead(text)}>Read it</button>
         </div>
       </div>
     </div>

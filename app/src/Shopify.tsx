@@ -99,7 +99,7 @@ export function ShopifyPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onB
                 ))}
                 hint="A spreadsheet (CSV), a PDF, or a photo of your printed list." />
               {notImage && <p className="err-line" role="alert">We can’t read {notImage}. Save it as a JPG, PNG or PDF and try again.</p>}
-              <p className="small-text muted">No file? <button className="link" onClick={() => setAi('paste')}>Paste the email with your prices instead</button>. PDFs, photos and pasted text are read by Claude (Anthropic) to fill in the table; spreadsheets are read in your browser.</p>
+              <p className="small-text muted">No file? <button className="link" onClick={() => setAi('paste')}>Paste the email with your prices instead</button>. PDFs, photos and pasted text are read by an AI service (Anthropic) to fill in the table; spreadsheets are read in your browser.</p>
             </>
           )}
           {costWay === 'list' && !list && ai === 'paste' && (

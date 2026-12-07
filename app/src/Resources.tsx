@@ -228,7 +228,7 @@ export function Resources({ focus, guide }: { focus?: string; guide?: { name: st
             <li>For your own SFTP server, give us the public key only and limit the user to one folder.</li>
             {forSupplier
               ? <li>Coastline never asks for a password by email or phone. If someone does, don’t reply; tell your Coastline contact.</li>
-              : <li>AI (Claude, by Anthropic) only sees what it needs: a price list the supplier chose to have read, column names with 5 example values, or issue titles for Dana’s summary. Never passwords, keys or tax IDs.</li>}
+              : <li>AI (Claude, by Anthropic) only sees what it needs: a price list or a pasted note the supplier chose to have read, column names with 5 example values, or issue titles for Dana’s summary. Never passwords, keys or tax IDs.</li>}
           </ul>
         </section>
     ),

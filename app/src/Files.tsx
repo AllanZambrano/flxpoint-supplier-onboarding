@@ -57,7 +57,7 @@ export function FilesPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onBac
         <div className="card stack">
           <div className="panel-title"><h2>Upload your file</h2></div>
           <p className="muted">The file you have today is fine. We check it now and show anything to fix, before anything goes live.</p>
-          <Upload onFile={setFile} samples={[{ label: supplier.id === 'ridgeline' ? 'Use a sample file (Ridgeline feed)' : 'Use a sample file (demo)', file: 'ridgeline-distribution_inventory-feed_ftp.csv' }, { label: 'Use a sample file (old system export)', file: 'tidewater-supply_erp-export.csv' }]} />
+          <Upload onFile={setFile} samples={[{ label: supplier.id === 'ridgeline' ? 'Use a sample file (Ridgeline feed)' : 'Use a sample file (demo)', file: 'ridgeline-distribution_inventory-feed_ftp.csv' }, { label: 'Use a sample file (old system export)', file: 'tidewater-supply_erp-export.csv' }, { label: 'Use a sample file (some SKUs missing)', file: 'ridgeline-distribution_inventory-feed_missing-skus.csv' }]} />
         </div>
       )}
 

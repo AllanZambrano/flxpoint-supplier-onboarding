@@ -2,7 +2,7 @@ import react from '@vitejs/plugin-react'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 
 /** Serves the /api routes in dev with the same handlers the Pages Functions use. Key from app/.env.local (ANTHROPIC_API_KEY). */
-const ROUTES = { '/api/diagnose': '/server/diagnose.ts', '/api/price-list': '/server/price-list.ts', '/api/columns': '/server/columns.ts' }
+const ROUTES = { '/api/diagnose': '/server/diagnose.ts', '/api/price-list': '/server/price-list.ts', '/api/columns': '/server/columns.ts', '/api/fill': '/server/fill.ts' }
 
 function api(): Plugin {
   return {

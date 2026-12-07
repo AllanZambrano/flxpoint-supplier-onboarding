@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { columnsToAsk, MONEY_FIELDS, type ColumnMatch } from './lib/columns'
-import { buildProducts, FIELDS, fileProblem, findIssues, isResolved, readFile, suggestMapping, templateCsv, type FieldKey, type Mapping, type ParsedFile, type Product } from './lib/feed'
+import { addedHeader, buildProducts, FIELDS, fileProblem, findIssues, isResolved, readFile, rowName, suggestMapping, templateCsv, type FieldKey, type Issue, type Mapping, type ParsedFile, type Product } from './lib/feed'
 import { download, Spinner, Tip, usd } from './ui'
 
 export async function loadSample(name: string) {
@@ -62,24 +62,35 @@ export function MapAndFix({ file, fileName, required, onReady, confirmed }: { fi
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const ai = useColumnHelp(file, map, setMap, required)
   const toCheck = MONEY_FIELDS.filter((k) => ai.filled[k] && !ai.checked[k])
-  const issues = useMemo(() => findIssues(file, map, required), [file, map, required])
-  const products = useMemo(() => buildProducts(file, map, issues, answers), [file, map, issues, answers])
+  // Values typed or pasted on the page, by row index. A whole missing column becomes "SKU (added here)".
+  const [edits, setEdits] = useState<Record<number, Record<string, string>>>({})
+  const eff = useMemo<ParsedFile>(() => {
+    const added = [...new Set(Object.values(edits).flatMap((e) => Object.keys(e)))].filter((h) => !file.headers.includes(h))
+    return { ...file, headers: [...file.headers, ...added], rows: file.rows.map((r, i) => (edits[i] ? { ...r, ...edits[i] } : r)) }
+  }, [file, edits])
+  const saveFill = (i: Issue, values: Record<number, string>) => {
+    const f = i.fill!, col = map[f.field] ?? addedHeader(f.field)
+    setEdits((e) => { const n = { ...e }; for (const [row, v] of Object.entries(values)) n[+row] = { ...n[+row], [col]: v }; return n })
+    if (!map[f.field]) { ai.release(f.field); setMap({ ...map, [f.field]: col }) }
+  }
+  const issues = useMemo(() => findIssues(eff, map, required), [eff, map, required])
+  const products = useMemo(() => buildProducts(eff, map, issues, answers), [eff, map, issues, answers])
   const open = issues.filter((i) => !isResolved(i, answers))
   const auto = FIELDS.filter((f) => map[f.key]).length
   const shown = FIELDS.filter((f) => required.includes(f.key) || map[f.key])
-  const first = file.rows.find((r) => r[map.cost ?? ''] && r[map.qty ?? '']) ?? file.rows[0]
+  const first = eff.rows.find((r) => r[map.cost ?? ''] && r[map.qty ?? '']) ?? eff.rows[0]
 
   return (
     <div className="stack">
       <div className="card">
         <div className="panel-title">
           <h2>We matched your columns</h2>
-          <span className="muted small-text">{fileName} · {file.rows.length} rows · {auto} of {shown.length} matched automatically{ai.count ? ` · ${ai.count} by Claude` : ''}</span>
+          <span className="muted small-text">{fileName} · {file.rows.length} rows · {auto} of {shown.length} matched automatically{ai.count ? ` · ${ai.count} suggested by us` : ''}</span>
         </div>
         <div role="status" aria-live="polite">
-          {ai.state === 'busy' && <p className="busy small-text"><Spinner />Claude is checking the {ai.asked} columns we couldn’t match… you can pick them yourself meanwhile.</p>}
+          {ai.state === 'busy' && <p className="busy small-text"><Spinner />We’re working out the {ai.asked} columns we couldn’t match… you can pick them yourself meanwhile.</p>}
           {ai.state === 'off' && <p className="small-text muted">We couldn’t suggest the rest automatically. Pick them below.</p>}
-          {ai.state === 'done' && <p className="sr-only">Claude suggested {ai.count} column{ai.count === 1 ? '' : 's'}.</p>}
+          {ai.state === 'done' && <p className="sr-only">We suggested {ai.count} column{ai.count === 1 ? '' : 's'}.</p>}
         </div>
         {shown.map((f) => {
           const sug = ai.filled[f.key], hint = ai.hints[f.key]
@@ -90,10 +101,10 @@ export function MapAndFix({ file, fileName, required, onReady, confirmed }: { fi
                 <span className="muted" aria-hidden="true">←</span>
                 <select aria-label={`Your column for ${f.label}`} aria-describedby={sug ? `why-${f.key}` : !map[f.key] && hint ? `hint-${f.key}` : undefined} value={map[f.key] ?? ''} onChange={(e) => { ai.release(f.key); setMap({ ...map, [f.key]: e.target.value || undefined }) }}>
                   <option value="">Not in my file</option>
-                  {file.headers.map((h) => <option key={h}>{h}</option>)}
+                  {eff.headers.map((h) => <option key={h}>{h}</option>)}
                 </select>
                 <span className="ex">{map[f.key] ? `e.g. ${first?.[map[f.key]!] || '(blank)'}` : ''}</span>
-                {sug ? <span className="pill ai">Suggested by Claude</span> : map[f.key] ? <span className="pill ok">Matched</span> : required.includes(f.key) ? <span className="pill warn">Needed</span> : <span className="pill">Optional</span>}
+                {sug ? <span className="pill ai">Suggested</span> : map[f.key] ? <span className="pill ok">Matched</span> : required.includes(f.key) ? <span className="pill warn">Needed</span> : <span className="pill">Optional</span>}
               </div>
               {sug && (
                 <div className="map-why small-text">
@@ -112,7 +123,7 @@ export function MapAndFix({ file, fileName, required, onReady, confirmed }: { fi
             </div>
           )
         })}
-        {ai.state === 'done' && <p className="small-text muted" style={{ marginTop: 10 }}>To match the last few columns, we sent Claude the column names and 5 example values each, not the whole file.</p>}
+        {ai.state === 'done' && <p className="small-text muted" style={{ marginTop: 10 }}>To match the last few columns, we sent an AI service (Anthropic) the column names and 5 example values each, not the whole file.</p>}
       </div>
 
       <div>
@@ -131,7 +142,8 @@ export function MapAndFix({ file, fileName, required, onReady, confirmed }: { fi
                   {done ? <span className="pill ok">{picked!.label}</span> : <span className={`pill ${i.blocking ? 'warn' : ''}`}>{i.blocking ? 'Blocks these products' : 'Worth a look'}</span>}
                 </div>
                 {!done && <p>{i.detail}</p>}
-                {!done && i.rows.length > 0 && <div className="skus">Affects {i.rows.slice(0, 8).join(', ')}{i.rows.length > 8 ? ` and ${i.rows.length - 8} more` : ''}</div>}
+                {!done && i.fill && <FillTable key={i.id} issue={i} file={eff} map={map} onSave={(v) => saveFill(i, v)} />}
+                {!done && !i.fill && i.rows.length > 0 && <div className="skus">Affects {i.rows.slice(0, 8).join(', ')}{i.rows.length > 8 ? ` and ${i.rows.length - 8} more` : ''}</div>}
                 <div className="row">
                   {!done && i.options.map((o, n) => (
                     <button key={o.id} className={`btn small ${n ? 'secondary' : ''}`} onClick={() => setAnswers({ ...answers, [i.id]: o.id })}>{o.label}</button>
@@ -154,7 +166,7 @@ export function MapAndFix({ file, fileName, required, onReady, confirmed }: { fi
 
       <div className={`ready ${open.length ? 'blocked' : ''}`}>
         <div>
-          <b>{open.length ? `Answer ${open.length} more to continue` : toCheck.length ? `Check the ${toCheck.length} price column${toCheck.length === 1 ? '' : 's'} Claude matched` : `${products.length} products ready to go live`}</b>
+          <b>{open.length ? `Answer ${open.length} more to continue` : toCheck.length ? `Check the ${toCheck.length} price column${toCheck.length === 1 ? '' : 's'} we suggested` : `${products.length} products ready to go live`}</b>
           <p className="small-text muted">{open.length ? 'Each one takes a click.' : toCheck.length ? 'Tick “Looks right” next to each, or pick a different column.' : 'We’ll read your file on the schedule you pick next.'}</p>
         </div>
         {confirmed ? <span className="pill ok">Confirmed</span> : <button className="btn" disabled={open.length > 0 || toCheck.length > 0 || ai.state === 'busy'} onClick={() => onReady(products)}>Continue</button>}
@@ -167,6 +179,84 @@ export function MapAndFix({ file, fileName, required, onReady, confirmed }: { fi
  * After code matching, asks Claude about needed columns code couldn't match. High and medium answers fill the dropdown
  * (marked, with the reason); low ones only show as a "Maybe?" hint. Never blocks: the dropdowns work the whole time.
  */
+/** A mini spreadsheet for values missing from the file: the product's name plus only the missing column. */
+function FillTable({ issue, file, map, onSave }: { issue: Issue; file: ParsedFile; map: Mapping; onSave: (values: Record<number, string>) => void }) {
+  const { field, rows } = issue.fill!
+  const label = FIELDS.find((f) => f.key === field)!.label
+  const [draft, setDraft] = useState<Record<number, string>>({})
+  const [pasted, setPasted] = useState<Set<number>>(new Set())
+  const [paste, setPaste] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const names = rows.map((i) => ({ id: i, name: rowName(file.rows[i], map, file.headers, field) }))
+  // SKUs must be unique: against the rest of the file and against each other.
+  const taken = field === 'sku' && map.sku ? new Set(file.rows.filter((_, i) => !rows.includes(i)).map((r) => r[map.sku!]?.trim().toLowerCase()).filter(Boolean)) : new Set<string>()
+  const problem = (id: number) => {
+    const v = (draft[id] ?? '').trim()
+    if (!v) return 'Needed'
+    if (field === 'sku' && taken.has(v.toLowerCase())) return 'Already used by another product'
+    if (field === 'sku' && rows.some((o) => o !== id && (draft[o] ?? '').trim().toLowerCase() === v.toLowerCase())) return 'Used twice here'
+    return ''
+  }
+  const bad = rows.filter((id) => problem(id))
+  const readPaste = async () => {
+    setBusy(true); setMsg('')
+    try {
+      const r = await fetch('/api/fill', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ field, label, rows: names.filter((n) => !(draft[n.id] ?? '').trim()), text: paste }), signal: AbortSignal.timeout(25_000) })
+      const j = await r.json()
+      if (!r.ok) throw new Error(r.status === 503 ? 'Filling in from a paste isn’t switched on here. Type them in instead.' : j.error)
+      const got: { id: number; value: string }[] = j.values
+      setDraft((d) => { const n = { ...d }; for (const v of got) n[v.id] = v.value; return n })
+      setPasted((p) => new Set([...p, ...got.map((v) => v.id)]))
+      const left = rows.length - Object.keys(draft).filter((k) => draft[+k]?.trim()).length - got.length
+      setMsg(got.length ? `Filled in ${got.length} from what you pasted. Check them${left > 0 ? `; ${left} still need${left === 1 ? 's' : ''} a value` : ''}.` : 'We couldn’t find any of these in what you pasted. Type them in instead.')
+      setPaste(null)
+    } catch (e) {
+      setMsg(e instanceof Error && e.message ? e.message : 'We couldn’t read that. Type them in instead.')
+    }
+    setBusy(false)
+  }
+  return (
+    <div className="fill stack">
+      <table className="data fill-table">
+        <thead><tr><th>Product</th><th>{label}</th></tr></thead>
+        <tbody>
+          {names.map(({ id, name }) => {
+            const p = draft[id] !== undefined ? problem(id) : ''
+            return (
+              <tr key={id}>
+                <td>{name}</td>
+                <td>
+                  <input aria-label={`${label} for ${name}`} aria-invalid={!!p} aria-describedby={p ? `fill-${field}-${id}` : undefined} className={pasted.has(id) ? 'pasted' : ''} value={draft[id] ?? ''} onChange={(e) => { setDraft({ ...draft, [id]: e.target.value }); setPasted((s) => { const n = new Set(s); n.delete(id); return n }) }} />
+                  {p && <span className="err-line small-text" id={`fill-${field}-${id}`}>{p}</span>}
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+      {paste === null
+        ? <p className="small-text muted">Have them somewhere else, like an email or a list? <button className="link" onClick={() => setPaste('')}>Paste them and we’ll fill them in</button></p>
+        : (
+          <div className="stack">
+            <label className="field">Paste the text with your {label === 'SKU' ? 'SKUs' : `${label.toLowerCase()}s`}<textarea rows={5} value={paste} onChange={(e) => setPaste(e.target.value)} /></label>
+            <div className="row">
+              <button className="btn small" disabled={!paste.trim() || busy} onClick={readPaste}>{busy ? <><Spinner />Reading…</> : 'Fill them in'}</button>
+              <button className="btn quiet small" onClick={() => setPaste(null)}>Cancel</button>
+              {field === 'sku' && <button className="btn quiet small" onClick={() => loadSample('ridgeline-distribution_sku-note.txt').then(setPaste)}>Paste a sample note</button>}
+            </div>
+            <p className="small-text muted">We only use values that appear in what you paste, and you check them before saving. Pasted text is read by an AI service (Anthropic).</p>
+          </div>
+        )}
+      <div role="status" aria-live="polite" className="small-text">{msg}</div>
+      <div className="row">
+        <button className="btn small" disabled={bad.length > 0} onClick={() => onSave(Object.fromEntries(rows.map((id) => [id, draft[id].trim()])))}>Save {rows.length} {label === 'SKU' ? (rows.length === 1 ? 'SKU' : 'SKUs') : label.toLowerCase() + (rows.length === 1 ? '' : 's')}</button>
+        {bad.length > 0 && <span className="small-text muted">{bad.length} still {bad.length === 1 ? 'needs' : 'need'} a value or a fix</span>}
+      </div>
+    </div>
+  )
+}
+
 function useColumnHelp(file: ParsedFile, map: Mapping, setMap: (m: Mapping) => void, required: FieldKey[]) {
   const [state, setState] = useState<'idle' | 'busy' | 'done' | 'off'>('idle')
   const [asked, setAsked] = useState(0)

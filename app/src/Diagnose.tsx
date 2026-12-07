@@ -51,7 +51,7 @@ export function DiagnoseCard({ s, stage, issues, onSend }: { s: Supplier; stage:
 
   if (state === 'idle') return (
     <div className="ai-card idle">
-      <div><b>Explain this and draft the fix</b><span className="small-text muted">Claude reads every issue and writes one message to {s.waitingOn} that covers all of them.</span></div>
+      <div><b>Explain this and draft the fix</b><span className="small-text muted">We read every issue and draft one message to {s.waitingOn} that covers all of them.</span></div>
       <button className="btn small" onClick={run}><Spark />Explain with AI</button>
     </div>
   )
@@ -59,7 +59,7 @@ export function DiagnoseCard({ s, stage, issues, onSend }: { s: Supplier; stage:
   return (
     <div className="ai-card stack">
       <div className="row" style={{ justifyContent: 'space-between' }}>
-        <span className={`pill ${source === 'ai' ? 'ai' : ''}`}>{source === 'ai' ? <><Spark />Written by Claude</> : 'Built-in summary'}</span>
+        <span className={`pill ${source === 'ai' ? 'ai' : ''}`}>{source === 'ai' ? <><Spark />Drafted for you</> : 'Built-in summary'}</span>
         <button className="btn quiet small" onClick={run}>Try again</button>
       </div>
       {source === 'builtin' && <p className="small-text muted">AI isn’t connected here{note && note !== 'AI is not connected' ? ` (${note})` : ''}, so this is the built-in summary. Add an Anthropic API key to turn it on.</p>}
