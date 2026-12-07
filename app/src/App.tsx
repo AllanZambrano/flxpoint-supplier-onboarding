@@ -7,6 +7,7 @@ import { Resources } from './Resources'
 import { Login, LinkOff } from './Login'
 import { loadSession, saveSession, type Session } from './lib/auth'
 import { SupplierFlow } from './Supplier'
+import { clearDemo, load, usePersisted } from './lib/persist'
 import { Toast, Wordmark } from './ui'
 
 type View = 'retailer' | 'resources' | string // or a supplier id
@@ -21,11 +22,11 @@ const TITLES: Record<string, string> = { overview: 'Overview', uploads: 'Files a
 const isDemo = (s: Supplier) => s.id === 'saltmarsh' || s.id === 'ridgeline' || s.id === 'summit' || s.status === 'invited' || !SEED.some((x) => x.id === s.id)
 
 export default function App() {
-  const [suppliers, setSuppliers] = useState<Supplier[]>(SEED)
+  const [suppliers, setSuppliers] = usePersisted<Supplier[]>('suppliers', SEED)
   const [path, setPath] = useState(readHash)
   const [toast, setToast] = useState('')
-  // A saved supplier session can point at someone invited in an earlier tab; after a reload they're gone, so start signed out.
-  const [session, setSession] = useState<Session | null>(() => { const s = loadSession(); return s?.role === 'supplier' && !SEED.some((x) => x.id === s.supplierId && isDemo(x)) ? null : s })
+  // A saved supplier session can point at someone no longer in the saved demo (Reset demo, or another browser); then start signed out.
+  const [session, setSession] = useState<Session | null>(() => { const s = loadSession(); return s?.role === 'supplier' && !load<Supplier[]>('suppliers', SEED).some((x) => x.id === s.supplierId && isDemo(x)) ? null : s })
   useEffect(() => {
     const f = () => setPath(readHash())
     window.addEventListener('hashchange', f)
@@ -35,8 +36,8 @@ export default function App() {
   const setView = useCallback((v: View) => nav(v === 'retailer' ? 'suppliers' : v === 'resources' ? 'resources' : `setup/${v}`), [])
   const [run, setRun] = useState(0) // bump to reset every flow
 
-  const [activity, setActivity] = useState<Activity[]>(SEED_ACTIVITY)
-  const [inbox, setInbox] = useState<Mail[]>(() => SEED_MAIL(SEED))
+  const [activity, setActivity] = usePersisted<Activity[]>('activity', SEED_ACTIVITY)
+  const [inbox, setInbox] = usePersisted<Mail[]>('inbox', SEED_MAIL(SEED))
   const [inboxOpen, setInboxOpen] = useState(false)
   const sendMail = useCallback((m: Mail | Mail[]) => setInbox((l) => [...[m].flat(), ...l]), [])
   const markRead = useCallback((id: string) => setInbox((l) => l.map((m) => (m.id === id ? { ...m, read: true } : m))), [])
@@ -129,7 +130,7 @@ export default function App() {
       </div>
 
       {view !== 'login' && <footer className="site-footer">
-        <span>Coastline Living · Supplier setup <button className="btn quiet small" onClick={() => { setSuppliers(SEED); setActivity(SEED_ACTIVITY); setInbox(SEED_MAIL(SEED)); setRun((r) => r + 1); nav('suppliers') }}>Reset demo</button></span>
+        <span>Coastline Living · Supplier setup <button className="btn quiet small" onClick={() => { clearDemo(); setSuppliers(SEED); setActivity(SEED_ACTIVITY); setInbox(SEED_MAIL(SEED)); setRun((r) => r + 1); nav('suppliers') }}>Reset demo</button></span>
         <span className="powered">Powered by <b>FLXPOINT</b></span>
       </footer>}
       {toast && <Toast text={toast} onDone={() => setToast('')} />}

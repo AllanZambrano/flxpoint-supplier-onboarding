@@ -32,19 +32,21 @@ Before recording: open https://coastline-onboarding.pages.dev at 1440×900 or wi
 
 ## 4. A distributor with a messy file (2:10–3:30)
 
-**Click:** Ridgeline → "I keep products in a spreadsheet or file" → **Use a sample file (some SKUs missing)**.
+**Click:** Ridgeline → "I keep products in a spreadsheet or file" → **Use a demo sheet link** → **Check the sheet**.
 
-> "Ridgeline exports from an old system with column names like WHSL_PRC. We match the columns, and because these are prices, the supplier ticks 'Looks right'. AI never sets a price alone."
+> "Ridgeline keeps its products in a spreadsheet. Instead of uploading a file now and again every few hours, they share a Google Sheet by link. We read it right away, the same way Flxpoint does, and we keep reading it. When stock changes, they change a number in the sheet."
 
 **Click:** the "3 products have no SKU" card → **Paste them and we'll fill them in** → **Paste a sample note** → **Fill them in** → **Save 3 SKUs**.
 
-> "Some products have no SKU. Today that's another email and another upload. Here they paste the message where they have them, and we fill in the table. Every value has to appear in what they pasted, so nothing is made up. The same works for quantities and prices."
+> "Some products have no SKU. Today that's another email and another upload. Here they paste the message where they have them, and we fill in the table. Every value has to appear in what they pasted, so nothing is made up. Their answers stick: the next time we read the sheet, they aren't asked again."
 
-**Show:** the "Keep your stock up to date" card → **Use a demo sheet link** → **Check the sheet**.
+**Show:** the "Keep your stock up to date" card.
 
-> "Then stock, which matters most in dropshipping. The shopper has already paid when the order reaches the supplier, so if it's sold out, that's a cancelled order.
->
-> Nobody re-uploads a spreadsheet every few hours. So the supplier keeps their stock in a Google Sheet, shared by link, and Flxpoint reads it on a schedule. When stock changes, they change a number. That's why the card says it plainly: this sheet is what Coastline sells from, so keep it current. A supplier whose system already exports files on a timer can send them to a folder instead."
+> "Stock matters most in dropshipping. The shopper has already paid when the order reaches the supplier, so if it's sold out, that's a cancelled order. So the card says it plainly: this sheet is what Coastline sells from, so keep it current."
+
+**Optional, 15 seconds:** type a question in **Ask a question**, like "What goes in the tracking file?"
+
+> "And if they're stuck, they ask here. We answer from the setup guides, and anything about money or terms goes straight to Dana."
 
 ## 5. Dana's side (3:30–4:30)
 
@@ -60,4 +62,4 @@ Before recording: open https://coastline-onboarding.pages.dev at 1440×900 or wi
 
 > "One link, one sitting, no back-and-forth. Products come in, orders go out, tracking comes back.
 >
-> What's real: the checks, the matching and the AI. What's mocked, as the brief asked: Shopify, reading the Google Sheet, SFTP, Flxpoint's API and sending email. Thanks for watching."
+> What's real: the checks, the matching and the AI. What's mocked, as the brief asked: Shopify, SFTP, Flxpoint's API and sending email. Reading a public Google Sheet is real. Thanks for watching."

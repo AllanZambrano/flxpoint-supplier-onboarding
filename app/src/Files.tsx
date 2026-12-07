@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react'
-import { FileProblem, MapAndFix, NeedsTable, Upload, useFile } from './Engine'
+import { DEMO_SHEET, DEMO_SHEET_FILE, parseSheetLink } from './lib/sheet'
+import { FileProblem, loadSample, MapAndFix, NeedsTable, Upload, useFile } from './Engine'
 import type { FieldKey } from './lib/feed'
 import type { Flow } from './Supplier'
 import { useHandoff } from './Handoff'
-import { BusyButton, Check, Progress, SecurityNote } from './ui'
+import { BusyButton, Check, Progress, SecurityNote, Spinner } from './ui'
 
 const BLOCKING: FieldKey[] = ['sku', 'title', 'cost', 'price', 'qty']
 
@@ -26,17 +27,15 @@ export function testConnection(s: Server, domain: string): { ok: true } | { ok: 
 
 const FREQUENCIES = ['Every hour', 'Every 4 hours', 'Once a day']
 
-/** The sheet id from a Google Sheets link; Flxpoint reads it as `…/export?format=csv`. Null if it isn't a sheet link. */
-export const sheetId = (url: string) => /^https:\/\/docs\.google\.com\/spreadsheets\/d\/([\w-]{20,})/.exec(url.trim())?.[1] ?? null
-const DEMO_SHEET = 'https://docs.google.com/spreadsheets/d/1Rdg3LnQx7vKp2WmZ8tYc4HsJ0aEfB9uNqX5oLiT6wPk/edit#gid=0'
-
 /** `stockBy` names the other connection carrying price and quantity in a mix; then the file is the catalog only, read nightly. */
 export function FilesPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onBack: () => void; onDone: (n: number, frequency: string, where?: string) => void; stockBy?: string }) {
   const { supplier } = flow
-  // A Google Sheet first: change a number when stock changes, no files to send. Folders are for systems that export on their own.
-  const [where, setWhere] = useState<'sheet' | 'hosted' | 'own'>('sheet')
+  // A Google Sheet first: we read the products from it now and keep reading it, so there's no file to send. Upload + folder is for systems that export files.
+  const [source, setSource] = useState<'sheet' | 'file'>('sheet')
+  const [where, setWhere] = useState<'hosted' | 'own'>('hosted')
   const [sheet, setSheet] = useState('')
-  const [sheetOk, setSheetOk] = useState<boolean | null>(null)
+  const [sheetBusy, setSheetBusy] = useState(false)
+  const [sheetErr, setSheetErr] = useState('')
   const domain = supplier.email.split('@')[1]
   const [server, setServer] = useState<Server>({ host: '', port: '22', user: '', pass: '', folder: '' })
   const [result, setResult] = useState<ReturnType<typeof testConnection> | null>(null)
@@ -47,25 +46,60 @@ export function FilesPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onBac
   const tooSlow = FREQUENCIES.indexOf(frequency) > FREQUENCIES.indexOf(supplier.req.frequency)
   const [reveal, setReveal] = useState(false)
   const [loaded, setFile, clear, markChecked] = useFile()
-  const whereText = where === 'sheet' ? 'Your Google Sheet' : where === 'own' ? `Your server, ${server.host}/${server.folder.replace(/^\/+/, '')}` : 'A folder Coastline hosts for you'
+  const whereText = source === 'sheet' ? 'Your Google Sheet' : where === 'own' ? `Your server, ${server.host}/${server.folder.replace(/^\/+/, '')}` : 'A folder Coastline hosts for you'
   const readEvery = supplier.req.frequency.toLowerCase()
   const required = supplier.req.fields.filter((k) => BLOCKING.includes(k))
+  const readSheet = async () => {
+    setSheetErr('')
+    if (!parseSheetLink(sheet)) return setSheetErr('That isn’t a Google Sheets link. Open the sheet, copy the address from the top of the browser (it starts with https://docs.google.com/spreadsheets/), and paste it here.')
+    setSheetBusy(true)
+    try {
+      // The demo link reads the bundled sample, so the demo works without Google.
+      const csv = sheet.trim() === DEMO_SHEET ? await loadSample(DEMO_SHEET_FILE) : await fetch('/api/sheet', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ link: sheet.trim() }), signal: AbortSignal.timeout(15_000) })
+        .then(async (r) => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'We couldn’t read that sheet. Try again in a minute.'); return j.csv as string })
+      setFile(csv, 'Your Google Sheet')
+    } catch (e) {
+      setSheetErr(e instanceof Error && !/abort|timeout|fetch/i.test(e.message) ? e.message : 'We couldn’t reach your sheet. Try again in a minute.')
+    }
+    setSheetBusy(false)
+  }
 
   return (
     <section className="stack">
-      <h1>Send us your product file</h1>
-      <p className="lede">Upload the file you have now so we can check it. Then keep it in a Google Sheet, so stock stays up to date without sending files.</p>
+      <h1>{source === 'sheet' ? 'Share your product sheet' : 'Send us your product file'}</h1>
+      <p className="lede">{source === 'sheet' ? 'Keep your products in a Google Sheet and share the link. We check it now, then keep reading it, so stock stays up to date without sending files.' : 'Upload the file you have now so we can check it. Then set up a folder your system sends new files to.'}</p>
 
       <div className="card stack">
-        <div className="panel-title"><h2>What Coastline needs in the file</h2></div>
+        <div className="panel-title"><h2>What Coastline needs in the {source === 'sheet' ? 'sheet' : 'file'}</h2></div>
         <NeedsTable fields={supplier.req.fields} />
       </div>
 
-      {!handoff.asColleague && !loaded && (
+      {!handoff.asColleague && !loaded && source === 'sheet' && (
+        <div className="card stack">
+          <div className="panel-title"><h2>Share your Google Sheet</h2></div>
+          <ol className="small-text" style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 4 }}>
+            <li>Put your products in a Google Sheet. Have a CSV or Excel file? In Google Sheets: File, then Import.</li>
+            <li>Select all, then Format, Number, Plain text, so barcodes don’t get shortened.</li>
+            <li>Share, then General access: <b>Anyone with the link</b>, as Viewer.</li>
+            <li>Paste the sheet’s link here.</li>
+          </ol>
+          <label className="field">Your Google Sheet link<input value={sheet} placeholder="https://docs.google.com/spreadsheets/d/…" autoComplete="off" onChange={(e) => { setSheet(e.target.value); setSheetErr('') }} onKeyDown={(e) => { if (e.key === 'Enter' && !sheetBusy) readSheet() }} /></label>
+          <div className="row">
+            <button className="btn" disabled={sheetBusy || !sheet.trim()} onClick={readSheet}>{sheetBusy ? <><Spinner />Opening your sheet…</> : 'Check the sheet'}</button>
+            <button className="btn quiet small" onClick={() => { setSheet(DEMO_SHEET); setSheetErr('') }}>Use a demo sheet link</button>
+          </div>
+          {sheetErr && <p className="err-line" role="alert">{sheetErr}</p>}
+          <p className="small-text muted">We read the sheet the way Flxpoint does, through its CSV export link. Nothing in your sheet changes. <a href="https://help.flxpoint.com/kb/platform-based-sources/csv-xlsx-file-as-a-source" target="_blank" rel="noreferrer">How Flxpoint reads a Google Sheet</a> (new tab).</p>
+          <p className="small-text muted">No Google Sheet, or your system exports files on a timer? <button className="link" onClick={() => setSource('file')}>Upload a file instead</button></p>
+        </div>
+      )}
+
+      {!handoff.asColleague && !loaded && source === 'file' && (
         <div className="card stack">
           <div className="panel-title"><h2>Upload your file</h2></div>
           <p className="muted">The file you have today is fine. We check it now and show anything to fix, before anything goes live.</p>
           <Upload onFile={setFile} samples={[{ label: supplier.id === 'ridgeline' ? 'Use a sample file (Ridgeline feed)' : 'Use a sample file (demo)', file: 'ridgeline-distribution_inventory-feed_ftp.csv' }, { label: 'Use a sample file (old system export)', file: 'tidewater-supply_erp-export.csv' }, { label: 'Use a sample file (some SKUs missing)', file: 'ridgeline-distribution_inventory-feed_missing-skus.csv' }]} />
+          <p className="small-text muted">Keep your products in a Google Sheet? <button className="link" onClick={() => setSource('sheet')}>Share the sheet instead</button></p>
         </div>
       )}
 
@@ -82,8 +116,8 @@ export function FilesPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onBac
       {/* Hidden, not removed, while a colleague does the server step: the owner's answers must survive the hand-back. */}
       {loaded?.checked && (
         <div className="stack" hidden={handoff.asColleague}>
-          <div className="row" style={{ justifyContent: 'flex-end' }}><button className="btn quiet small" onClick={clear}>Use a different file</button></div>
-          <MapAndFix key={loaded.name} file={loaded.file} fileName={loaded.name} required={required} onReady={(p) => { setReady(p.length); requestAnimationFrame(() => stockCard.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })) }} confirmed={ready !== null} />
+          <div className="row" style={{ justifyContent: 'flex-end' }}><button className="btn quiet small" onClick={() => { clear(); setReady(null) }}>{source === 'sheet' ? 'Use a different sheet' : 'Use a different file'}</button></div>
+          <MapAndFix key={loaded.name} file={loaded.file} fileName={loaded.name} required={required} sheet={source === 'sheet'} rememberAs={supplier.id} onReady={(p) => { setReady(p.length); requestAnimationFrame(() => stockCard.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })) }} confirmed={ready !== null} />
         </div>
       )}
 
@@ -91,46 +125,30 @@ export function FilesPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onBac
         <div className="card stack" ref={stockCard}>
           <div className="panel-title">
             <h2>{stockBy ? 'Send catalog updates' : 'Keep your stock up to date'}</h2>
-            {where !== 'sheet' && handoff.button}
+            {source === 'file' && handoff.button}
           </div>
           {stockBy
-            ? <p className="muted">This file is your catalog: names, SKUs, UPCs and prices. Stock and price changes come by {stockBy}, so drop a new file only when products change. We read the newest one every night.</p>
+            ? <p className="muted">{source === 'sheet' ? 'Your sheet is your catalog' : 'This file is your catalog'}: names, SKUs, UPCs and prices. Stock and price changes come by {stockBy}, so {source === 'sheet' ? 'change the sheet' : 'drop a new file'} only when products change. We read {source === 'sheet' ? 'it' : 'the newest one'} every night.</p>
             : <div className="why-fresh">
                 <p><b>Why this matters:</b> Coastline sells your products on its site. If something sells out and Coastline doesn’t know, shoppers pay for items you don’t have and those orders get cancelled.</p>
                 <ol className="flow-strip" aria-label="How updates work">
-                  {where === 'sheet'
+                  {source === 'sheet'
                     ? <><li>You change a number in your sheet</li><li>Coastline reads it {readEvery}</li><li>Shoppers see the right stock</li></>
                     : <><li>Your system exports the file</li><li>It lands in your folder</li><li>Coastline reads it {readEvery}</li></>}
                 </ol>
-                <p className="small-text muted">Set it up once and it runs on its own. We email you only if {where === 'sheet' ? 'we can’t read your sheet' : 'a file is late or has a problem'}.</p>
+                <p className="small-text muted">Set it up once and it runs on its own. We email you only if {source === 'sheet' ? 'we can’t read your sheet' : 'a file is late or has a problem'}.</p>
               </div>}
           {handoff.notice}
           {!handoff.waiting && (
             <>
-            {where === 'sheet' && (
-              <div className="stack">
-                <div className="notice" role="note">
-                  <h3>Keep your stock in this Google Sheet, and keep it current</h3>
-                  <p>This sheet is what Coastline sells from. When stock changes, change the number here; we read it {readEvery}. There’s nothing to upload again.</p>
-                </div>
-                <ol className="small-text" style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 4 }}>
-                  <li>Open your file in Google Sheets: File, then Import.</li>
-                  <li>Select all, then Format, Number, Plain text, so barcodes don’t get shortened.</li>
-                  <li>Share, then General access: <b>Anyone with the link</b>, as Viewer.</li>
-                  <li>Paste the sheet’s link here.</li>
-                </ol>
-                <label className="field">Your Google Sheet link<input value={sheet} placeholder="https://docs.google.com/spreadsheets/d/…" autoComplete="off" onChange={(e) => { setSheet(e.target.value); setSheetOk(null) }} /></label>
-                <div className="row">
-                  <BusyButton className="btn" busyText="Opening your sheet…" ms={1100} onClick={() => setSheetOk(!!sheetId(sheet))}>Check the sheet</BusyButton>
-                  {!sheetOk && <button className="btn quiet small" onClick={() => { setSheet(DEMO_SHEET); setSheetOk(null) }}>Use a demo sheet link</button>}
-                  {sheetOk && <span className="ok-line"><Check size={14} /> We can read your sheet: {ready ?? 0} products. We’ll read it {readEvery}, starting today.</span>}
-                </div>
-                {sheetOk === false && <p className="err-line" role="alert">That isn’t a Google Sheets link. Open the sheet, copy the address from the top of the browser (it starts with https://docs.google.com/spreadsheets/), and paste it here.</p>}
-                <p className="small-text muted">Your system saves a file on its own, on a timer? <button className="link" onClick={() => setWhere('hosted')}>Send files to a folder instead</button></p>
+            {source === 'sheet' && (
+              <div className="notice" role="note">
+                <h3>Keep your stock in this Google Sheet, and keep it current</h3>
+                <p>This sheet is what Coastline sells from. When stock changes, change the number in the sheet; we read it {stockBy ? 'every night' : readEvery}, starting today. There’s nothing to upload again.</p>
               </div>
             )}
 
-            {where === 'hosted' && (
+            {source === 'file' && where === 'hosted' && (
               <div className="stack">
                 <p className="muted">We made a folder for {supplier.name}. Set your system, or whoever exports the file, to drop a new one here.</p>
                 <table className="data" style={{ fontSize: 14 }}>
@@ -142,11 +160,11 @@ export function FilesPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onBac
                   </tbody>
                 </table>
                 <SecurityNote>Only people signed in to {supplier.name}’s setup can see this password, and we never email it. In the real product, sign-in and an audit log would protect this page.</SecurityNote>
-                <p className="small-text muted">Already send files from your own SFTP server? <button className="link" onClick={() => setWhere('own')}>Use your server instead</button> · No system that saves files on its own? <button className="link" onClick={() => setWhere('sheet')}>Use a Google Sheet</button></p>
+                <p className="small-text muted">Already send files from your own SFTP server? <button className="link" onClick={() => setWhere('own')}>Use your server instead</button></p>
               </div>
             )}
 
-            {where === 'own' && (
+            {source === 'file' && where === 'own' && (
               <div className="stack">
                 <div className="grid3">
                   <label className="field">Server address<input value={server.host} placeholder={`sftp.${domain}`} autoComplete="off" onChange={(e) => { setServer({ ...server, host: e.target.value }); setResult(null) }} /></label>
@@ -185,11 +203,9 @@ export function FilesPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onBac
             )}
             </>
           )}
-          {where === 'sheet'
-            ? <p className="small-text muted"><a href="https://help.flxpoint.com/kb/platform-based-sources/csv-xlsx-file-as-a-source" target="_blank" rel="noreferrer">How Flxpoint reads a Google Sheet</a> (opens in a new tab).</p>
-            : <p className="small-text muted"><a href="https://help.flxpoint.com/en_US/tools/vendors-guide-to-setting-up-sftp" target="_blank" rel="noreferrer">Flxpoint’s guide to setting up SFTP</a> (opens in a new tab), for whoever sets up the export.</p>}
+          {source === 'file' && <p className="small-text muted"><a href="https://help.flxpoint.com/en_US/tools/vendors-guide-to-setting-up-sftp" target="_blank" rel="noreferrer">Flxpoint’s guide to setting up SFTP</a> (opens in a new tab), for whoever sets up the export.</p>}
 
-          {!handoff.asColleague && !handoff.waiting && !stockBy && where !== 'sheet' && (
+          {!handoff.asColleague && !handoff.waiting && !stockBy && source === 'file' && (
             <div className="stack">
               <h3>How often will you send a new file?</h3>
               <div className="row">
@@ -202,9 +218,8 @@ export function FilesPath({ flow, onBack, onDone, stockBy }: { flow: Flow; onBac
           )}
           {!handoff.asColleague && !handoff.waiting && (
             <div className="row" style={{ justifyContent: 'flex-end' }}>
-              {where === 'own' && !result?.ok && <span className="small-text muted">Test the connection to your server first.</span>}
-              {where === 'sheet' && !sheetOk && <span className="small-text muted">Check your sheet link first.</span>}
-              <button className="btn" disabled={where === 'sheet' ? !sheetOk : (where === 'own' && !result?.ok) || (!stockBy && (!frequency || tooSlow))} onClick={() => onDone(ready ?? 0, stockBy ? 'Once a day' : where === 'sheet' ? supplier.req.frequency : frequency, whereText)}>Continue</button>
+              {source === 'file' && where === 'own' && !result?.ok && <span className="small-text muted">Test the connection to your server first.</span>}
+              <button className="btn" disabled={source === 'file' && ((where === 'own' && !result?.ok) || (!stockBy && (!frequency || tooSlow)))} onClick={() => onDone(ready ?? 0, stockBy ? 'Once a day' : source === 'sheet' ? supplier.req.frequency : frequency, whereText)}>Continue</button>
             </div>
           )}
         </div>

@@ -131,6 +131,14 @@ export const sentMail = (s: Supplier, pending?: string) => [
   }),
 ]
 
+/** A supplier's question the help box sent on to Dana. */
+export const questionMail = (s: Supplier, from: string, step: string, question: string) => mail({
+  to: DANA.email, toName: DANA.name, audience: 'coastline', supplierId: s.id,
+  subject: `Question from ${s.name}`,
+  body: ['Hi Dana,', `${from} at ${s.name} asked this from the setup page${step ? `, on the “${step}” step` : ''}:`, `“${question.slice(0, 1000)}”`, 'Reply to them by email. Their setup is saved where they left it.'],
+  cta: { label: 'Open their setup', open: { kind: 'review', supplierId: s.id } },
+})
+
 export const liveMail = (s: Supplier) => mail({
   to: s.email, toName: s.contact, audience: 'supplier', supplierId: s.id,
   subject: `${s.name} is live on Coastline Living`,

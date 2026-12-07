@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { columnsToAsk, MONEY_FIELDS, type ColumnMatch } from './lib/columns'
 import { addedHeader, buildProducts, FIELDS, FILLABLE, fileProblem, findIssues, isResolved, money, readFile, rowName, suggestMapping, templateCsv, type FieldKey, type Issue, type Mapping, type ParsedFile, type Product } from './lib/feed'
 import { MAX_FILL_ROWS } from './lib/fill'
+import { load, save } from './lib/persist'
 import { download, Spinner, Tip, usd } from './ui'
 
 export async function loadSample(name: string) {
@@ -58,10 +59,17 @@ export function Upload({ onFile, samples, hint = 'CSV exported from Excel, Googl
 }
 
 /** Suggests the column matching, previews the result, and lists what to fix before going live. */
-export function MapAndFix({ file, fileName, required, onReady, confirmed }: { file: ParsedFile; fileName: string; required: FieldKey[]; onReady: (p: Product[]) => void; confirmed?: boolean }) {
-  const [map, setMap] = useState<Mapping>(() => suggestMapping(file.headers))
+/** `sheet`: the rows come from a Google Sheet we keep reading, so answers and typed values must say they last beyond this read. */
+export function MapAndFix({ file, fileName, required, onReady, confirmed, sheet = false, rememberAs }: { file: ParsedFile; fileName: string; required: FieldKey[]; onReady: (p: Product[]) => void; confirmed?: boolean; sheet?: boolean; rememberAs?: string }) {
+  // The supplier's confirmed matches are kept: the same columns next time match instantly, with no AI call and no ticks.
+  const columnsKey = [...file.headers].sort().join('|')
+  const [again] = useState(() => { const m = rememberAs ? load<{ columns: string; map: Mapping } | null>(`${rememberAs}:matches`, null) : null; return m?.columns === columnsKey ? m.map : null })
+  const [map, setMap] = useState<Mapping>(() => again ?? suggestMapping(file.headers))
+  const remember = () => rememberAs && save(`${rememberAs}:matches`, { columns: columnsKey, map: Object.fromEntries(Object.entries(map).filter(([, h]) => h && file.headers.includes(h))) })
   const [answers, setAnswers] = useState<Record<string, string>>({})
   const [typing, setTyping] = useState<Set<string>>(new Set()) // cards where the supplier chose to type the values
+  // Typed values per card, kept here so a card closed by "Hide" and reopened with "Change" still has them.
+  const [drafts, setDrafts] = useState<Record<string, Record<number, string>>>({})
   const ai = useColumnHelp(file, map, setMap, required)
   const toCheck = MONEY_FIELDS.filter((k) => ai.filled[k] && !ai.checked[k])
   // Values typed or pasted on the page, by row index. A whole missing column becomes "SKU (added here)".
@@ -87,7 +95,7 @@ export function MapAndFix({ file, fileName, required, onReady, confirmed }: { fi
       <div className="card">
         <div className="panel-title">
           <h2>We matched your columns</h2>
-          <span className="muted small-text">{fileName} · {file.rows.length} rows · {auto} of {shown.length} matched automatically{ai.count ? ` · ${ai.count} suggested by us` : ''}</span>
+          <span className="muted small-text">{fileName} · {file.rows.length} rows · {again ? 'matched like last time' : `${auto} of ${shown.length} matched automatically`}{ai.count ? ` · ${ai.count} suggested by us` : ''}</span>
         </div>
         <div role="status" aria-live="polite">
           {ai.state === 'busy' && <p className="busy small-text"><Spinner />We’re working out the {ai.asked} columns we couldn’t match… you can pick them yourself meanwhile.</p>}
@@ -103,7 +111,7 @@ export function MapAndFix({ file, fileName, required, onReady, confirmed }: { fi
                 <span className="muted" aria-hidden="true">←</span>
                 <select aria-label={`Your column for ${f.label}`} aria-describedby={sug ? `why-${f.key}` : !map[f.key] && hint ? `hint-${f.key}` : undefined} value={map[f.key] ?? ''} onChange={(e) => { ai.release(f.key); setMap({ ...map, [f.key]: e.target.value || undefined }) }}>
                   <option value="">Not in my file</option>
-                  {eff.headers.map((h) => <option key={h}>{h}</option>)}
+                  {eff.headers.filter((h) => file.headers.includes(h) || h === map[f.key]).map((h) => <option key={h}>{h}</option>)}
                 </select>
                 <span className="ex">{map[f.key] ? `e.g. ${first?.[map[f.key]!] || '(blank)'}` : ''}</span>
                 {sug ? <span className="pill ai">Suggested</span> : map[f.key] ? <span className="pill ok">Matched</span> : required.includes(f.key) ? <span className="pill warn">Needed</span> : <span className="pill">Optional</span>}
@@ -145,7 +153,7 @@ export function MapAndFix({ file, fileName, required, onReady, confirmed }: { fi
                   {done ? <span className="pill ok">{picked!.label}</span> : <span className={`pill ${i.blocking ? 'warn' : ''}`}>{i.blocking ? 'Blocks these products' : 'Worth a look'}</span>}
                 </div>
                 {!done && <p>{i.detail}</p>}
-                {!done && table && <FillTable key={i.id} issue={i} file={eff} map={map} onSave={(v) => saveFill(i, v)} />}
+                {!done && table && <FillTable key={i.id} issue={i} file={eff} map={map} sheet={sheet} draft={drafts[i.id] ?? {}} setDraft={(f) => setDrafts((d) => ({ ...d, [i.id]: f(d[i.id] ?? {}) }))} onSave={(v) => saveFill(i, v)} />}
                 {!done && !table && i.rows.length > 0 && <div className="skus">Affects {i.rows.slice(0, 8).join(', ')}{i.rows.length > 8 ? ` and ${i.rows.length - 8} more` : ''}</div>}
                 <div className="row">
                   {!done && i.options.map((o, n) => (
@@ -171,9 +179,9 @@ export function MapAndFix({ file, fileName, required, onReady, confirmed }: { fi
       <div className={`ready ${open.length ? 'blocked' : ''}`}>
         <div>
           <b>{open.length ? `Answer ${open.length} more to continue` : toCheck.length ? `Check the ${toCheck.length} price column${toCheck.length === 1 ? '' : 's'} we suggested` : `${products.length} products ready to go live`}</b>
-          <p className="small-text muted">{open.length ? 'Each one takes a click.' : toCheck.length ? 'Tick “Looks right” next to each, or pick a different column.' : 'We’ll read your file on the schedule you pick next.'}</p>
+          <p className="small-text muted">{open.length ? 'Each one takes a click.' : toCheck.length ? 'Tick “Looks right” next to each, or pick a different column.' : sheet ? 'Your answers apply every time we read your sheet, so you won’t be asked again.' : 'We’ll read your file on the schedule you pick next.'}</p>
         </div>
-        {confirmed ? <span className="pill ok">Confirmed</span> : <button className="btn" disabled={open.length > 0 || toCheck.length > 0 || ai.state === 'busy'} onClick={() => onReady(products)}>Continue</button>}
+        {confirmed ? <span className="pill ok">Confirmed</span> : <button className="btn" disabled={open.length > 0 || toCheck.length > 0 || ai.state === 'busy'} onClick={() => { remember(); onReady(products) }}>Continue</button>}
       </div>
     </div>
   )
@@ -183,16 +191,17 @@ const NOUN: Partial<Record<FieldKey, [string, string]>> = { sku: ['SKU', 'SKUs']
 const noun = (k: FieldKey, plural: boolean) => (NOUN[k] ?? ['value', 'values'])[plural ? 1 : 0]
 
 /** A mini spreadsheet for values missing from the file: the product's name plus only the missing column. */
-function FillTable({ issue, file, map, onSave }: { issue: Issue; file: ParsedFile; map: Mapping; onSave: (values: Record<number, string>) => void }) {
+function FillTable({ issue, file, map, sheet, draft, setDraft, onSave }: { issue: Issue; file: ParsedFile; map: Mapping; sheet: boolean; draft: Record<number, string>; setDraft: (f: (d: Record<number, string>) => Record<number, string>) => void; onSave: (values: Record<number, string>) => void }) {
   const { field, rows } = issue.fill!
   const label = FIELDS.find((f) => f.key === field)!.label
   const col = map[field]
-  const [draft, setDraft] = useState<Record<number, string>>({})
   const [pasted, setPasted] = useState<Set<number>>(new Set())
   const [paste, setPaste] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const names = rows.map((i) => ({ id: i, name: rowName(file.rows[i], map, file.headers, field) }))
+  const draftRef = useRef(draft)
+  draftRef.current = draft
   // SKUs must be unique: against the rest of the file and against each other.
   const taken = field === 'sku' && map.sku ? new Set(file.rows.filter((_, i) => !rows.includes(i)).map((r) => r[map.sku!]?.trim().toLowerCase()).filter(Boolean)) : new Set<string>()
   const problem = (id: number) => {
@@ -216,10 +225,12 @@ function FillTable({ issue, file, map, onSave }: { issue: Issue; file: ParsedFil
       const j = await r.json().catch(() => ({}))
       if (!r.ok) throw new Error(r.status === 503 ? 'Filling in from a paste isn’t switched on here. Type them in instead.' : r.status === 413 ? j.error : 'We couldn’t read that. Type them in instead.')
       const got: { id: number; value: string }[] = j.values
-      setDraft((d) => { const n = { ...d }; for (const v of got) n[v.id] = v.value; return n })
-      setPasted((p) => new Set([...p, ...got.map((v) => v.id)]))
+      const typedMeanwhile = new Set(Object.entries(draftRef.current).filter(([, v]) => v.trim()).map(([k]) => +k))
+      const fresh = got.filter((v) => !typedMeanwhile.has(v.id)) // never overwrite what the supplier typed while we were reading
+      setDraft((d) => { const n = { ...d }; for (const v of fresh) n[v.id] = v.value; return n })
+      setPasted((p) => new Set([...p, ...fresh.map((v) => v.id)]))
       const left = empty.length - got.length
-      setMsg(got.length ? `Filled in ${got.length} from what you pasted. Check them${left > 0 ? `; ${left} still need${left === 1 ? 's' : ''} a value` : ''}.` : 'We couldn’t find any of these in what you pasted. Type them in instead.')
+      setMsg(fresh.length ? `Filled in ${fresh.length} from what you pasted. Check them${left > 0 ? `; ${left} still need${left === 1 ? 's' : ''} a value` : ''}.` : 'We couldn’t find any of these in what you pasted. Type them in instead.')
       setPaste(null)
     } catch (e) {
       // Our own messages only; a timeout or a broken reply gets the plain fallback.
@@ -239,7 +250,7 @@ function FillTable({ issue, file, map, onSave }: { issue: Issue; file: ParsedFil
                 <td>{name}</td>
                 {!FILLABLE.includes(field) && <td className="muted">{file.rows[id][col ?? ''] || 'blank'}</td>}
                 <td>
-                  <input aria-label={`${label} for ${name}`} aria-invalid={!!p} aria-describedby={p ? `fill-${field}-${id}` : undefined} className={pasted.has(id) ? 'pasted' : ''} value={draft[id] ?? ''} onChange={(e) => { setDraft({ ...draft, [id]: e.target.value }); setPasted((s) => { const n = new Set(s); n.delete(id); return n }) }} />
+                  <input aria-label={`${label} for ${name}`} aria-invalid={!!p} aria-describedby={p ? `fill-${field}-${id}` : undefined} className={pasted.has(id) ? 'pasted' : ''} value={draft[id] ?? ''} onChange={(e) => { const v = e.target.value; setDraft((d) => ({ ...d, [id]: v })); setPasted((s) => { const n = new Set(s); n.delete(id); return n }) }} />
                   {p && <span className="err-line small-text" id={`fill-${field}-${id}`}>{p}</span>}
                 </td>
               </tr>
@@ -265,6 +276,7 @@ function FillTable({ issue, file, map, onSave }: { issue: Issue; file: ParsedFil
         <button className="btn small" disabled={!typed.length || bad.length > 0} onClick={() => onSave(Object.fromEntries(typed.map((id) => [id, draft[id].trim()])))}>Save {typed.length ? `${typed.length} ` : ''}{noun(field, typed.length !== 1)}</button>
         {bad.length > 0 ? <span className="small-text muted">{bad.length} {bad.length === 1 ? 'needs' : 'need'} a fix</span> : typed.length > 0 && typed.length < rows.length && <span className="small-text muted">The {rows.length - typed.length} left empty stay in this card</span>}
       </div>
+      {sheet && <p className="small-text muted">We keep what you save here and use it until your sheet has its own value. Add them to your sheet when you can.</p>}
     </div>
   )
 }

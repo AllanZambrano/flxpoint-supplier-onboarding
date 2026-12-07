@@ -1,5 +1,15 @@
 import { FIELDS } from './lib/feed'
 import type { PathKey, Supplier } from './lib/data'
+import { AskBox, type HelpContext } from './AskHelp'
+
+const STEP_NAMES = ['', 'Welcome', 'How you run your shop', 'Your products', 'Orders and shipping', 'Review and send']
+
+/** What the help bot is told about where the supplier is. */
+export const helpContext = (step: number, path: PathKey | undefined, supplier: Supplier): HelpContext => ({
+  step, stepName: STEP_NAMES[step] ?? '', path,
+  fields: FIELDS.filter((f) => supplier.req.fields.includes(f.key)).map((f) => f.label),
+  frequency: supplier.req.frequency, handlingDays: supplier.req.handlingDays,
+})
 
 /** Flxpoint's own vendor guides (checked Dec 6, 2026). Mixed uses each job's guide, so none here. */
 const FLX_GUIDES: Partial<Record<PathKey, [string, string]>> = {
@@ -10,7 +20,7 @@ const FLX_GUIDES: Partial<Record<PathKey, [string, string]>> = {
 }
 
 /** Right-hand panel on wide screens: what this step needs and who to ask. */
-export function HelpPanel({ step, path, supplier, openGuide }: { step: number; path?: PathKey; supplier: Supplier; openGuide: (section?: string) => void }) {
+export function HelpPanel({ step, path, supplier, openGuide, onAskDana }: { step: number; path?: PathKey; supplier: Supplier; openGuide: (section?: string) => void; onAskDana?: (q: string) => void }) {
   const fields = FIELDS.filter((f) => supplier.req.fields.includes(f.key)).map((f) => f.label)
   const tips: Record<number, { title: string; items: string[] }> = {
     1: { title: 'Have these handy', items: [
@@ -52,6 +62,7 @@ export function HelpPanel({ step, path, supplier, openGuide }: { step: number; p
         </button>
         {step >= 3 && path && FLX_GUIDES[path] && <a className="help-guide" href={FLX_GUIDES[path]![1]} target="_blank" rel="noreferrer">{FLX_GUIDES[path]![0]} (new tab)</a>}
       </div>
+      {onAskDana && <div className="card"><h3>Ask a question</h3><AskBox context={helpContext(step, path, supplier)} onAskDana={onAskDana} onOpenGuide={openGuide} /></div>}
       <div className="card help-contact">
         <span className="avatar" aria-hidden="true">DR</span>
         <div>

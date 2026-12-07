@@ -1,5 +1,6 @@
-import { sentMail, type Mail } from './lib/mail'
-import { HelpPanel } from './Help'
+import { questionMail, sentMail, type Mail } from './lib/mail'
+import { HelpPanel, helpContext } from './Help'
+import { AskFab } from './AskHelp'
 import { EdiPath } from './Edi'
 import { ApiPath } from './Api'
 import { useEffect, useRef, useState } from 'react'
@@ -10,6 +11,7 @@ import { ShopifyPath } from './Shopify'
 import { MixedPath } from './Mixed'
 import { BusinessCard } from './Business'
 import { mixOf, type Mix } from './lib/mix'
+import { usePersisted } from './lib/persist'
 import { OrdersStep } from './Orders'
 import { JobsCard, jobsFor } from './Jobs'
 import { BusyButton, Check, SecurityNote, Spinner, Tip } from './ui'
@@ -31,25 +33,27 @@ export interface Flow {
 }
 
 export function SupplierFlow({ supplier, update, notify, mail, openGuide }: Omit<Flow, 'actingAs' | 'setActingAs'> & { openGuide: (section?: string) => void }) {
-  const [step, setStep] = useState(1)
+  const [step, setStep] = usePersisted(`${supplier.id}:step`, 1)
   const mainRef = useRef<HTMLElement>(null) // the step column scrolls on its own; the frame stays put
-  const [maxStep, setMaxStep] = useState(1)
-  const [path, setPath] = useState<PathKey | undefined>()
-  const [products, setProducts] = useState(0)
-  const [orders, setOrders] = useState<{ orders: string; tracking: string; shipping: string; ways: Pick<Mix, 'orders' | 'tracking'> } | null>(null)
-  const [startedAt, setStartedAt] = useState<number | null>(null)
+  const [maxStep, setMaxStep] = usePersisted(`${supplier.id}:maxStep`, 1)
+  const [path, setPath] = usePersisted<PathKey | undefined>(`${supplier.id}:path`, undefined)
+  const [products, setProducts] = usePersisted(`${supplier.id}:products`, 0)
+  const [orders, setOrders] = usePersisted<{ orders: string; tracking: string; shipping: string; ways: Pick<Mix, 'orders' | 'tracking'> } | null>(`${supplier.id}:orders`, null)
+  const [startedAt, setStartedAt] = usePersisted<number | null>(`${supplier.id}:startedAt`, null)
   const [actingAs, setActingAs] = useState(supplier.contact.replace(/ \(.*\)/, ''))
   const [saving, setSaving] = useState('')
-  const [frequency, setFrequency] = useState('')
-  const [mix, setMix] = useState<Mix | null>(null)
-  const [where, setWhere] = useState('')
-  useEffect(() => setWhere(''), [path]) // the Files/EDI note belongs to the method that set it
-  const [business, setBusiness] = useState<Partial<Business>>({})
+  const [frequency, setFrequency] = usePersisted(`${supplier.id}:frequency`, '')
+  const [mix, setMix] = usePersisted<Mix | null>(`${supplier.id}:mix`, null)
+  const [where, setWhere] = usePersisted(`${supplier.id}:where`, '')
+  // The Files/EDI note belongs to the method that set it: clear it when the method changes, not on a reload.
+  const lastPath = useRef(path)
+  useEffect(() => { if (lastPath.current !== path) setWhere(''); lastPath.current = path }, [path, setWhere])
+  const [business, setBusiness] = usePersisted<Partial<Business>>(`${supplier.id}:business`, {})
   const businessDone = !!business.terms && !!business.w9 && !!business.returns
   const setup = path === 'mixed' && mix ? mix : path
-  const [jobsTested, setJobsTested] = useState(false)
+  const [jobsTested, setJobsTested] = usePersisted(`${supplier.id}:jobsTested`, false)
   const me = { name: supplier.contact.replace(/ \(.*\)/, ''), email: supplier.email }
-  const [contacts, setContacts] = useState<Contacts>({ orders: me, billing: me })
+  const [contacts, setContacts] = usePersisted<Contacts>(`${supplier.id}:contacts`, { orders: me, billing: me })
 
 
   // a short save between steps, like a real round trip to the server
@@ -66,6 +70,7 @@ export function SupplierFlow({ supplier, update, notify, mail, openGuide }: Omit
   }
 
   const flow: Flow = { supplier, actingAs, setActingAs, update, notify, mail }
+  const askDana = (q: string) => mail(questionMail(supplier, actingAs, helpContext(step, path, supplier).stepName, q))
   const sent = step === 6
   // What was finally chosen per job: the connection's ways plus the orders and tracking picks from step 4.
   const final: Mix | null = setup && orders ? { ...(typeof setup === 'string' ? mixOf(setup) : setup), ...orders.ways } : null
@@ -187,7 +192,8 @@ export function SupplierFlow({ supplier, update, notify, mail, openGuide }: Omit
             </section>
           )}
         </div>
-        <HelpPanel step={step} path={path} supplier={supplier} openGuide={openGuide} />
+        <HelpPanel step={step} path={path} supplier={supplier} openGuide={openGuide} onAskDana={askDana} />
+        {step < 6 && <AskFab context={helpContext(step, path, supplier)} onAskDana={askDana} onOpenGuide={openGuide} />}
         </div>
       </main>
     </div>
