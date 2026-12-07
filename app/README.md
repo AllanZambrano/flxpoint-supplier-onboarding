@@ -5,7 +5,7 @@ A working prototype of the onboarding link a Flxpoint customer (Coastline Living
 ## Who it's for
 
 - **Dana, Coastline's ops manager:** invites suppliers, sets what she needs, sees who's stuck and why, and approves.
-- **Suppliers:** answer "How do you run your shop today?" and take the shortest path: Shopify, a spreadsheet or file (SFTP), the API, EDI, or a mix.
+- **Suppliers:** answer "How do you run your shop today?" and take the shortest path: Shopify, a spreadsheet (kept current in a Google Sheet that Flxpoint reads on a schedule, or files sent to a folder by SFTP), the API, EDI, or a mix.
 
 ## Run it
 
@@ -29,7 +29,7 @@ All three use Claude Haiku, and code checks every answer before anyone sees it:
 ## What's real and what's mocked
 
 - **Real:** file reading, column matching, validation and fixes, EDI 846 checks and clean-up rules, the AI calls, and the email templates (React Email).
-- **Mocked, as the brief asks:** Shopify, SFTP, Flxpoint's API, sign-in, and sending email. Every email lands in the in-app demo inbox.
+- **Mocked, as the brief asks:** Shopify, reading the Google Sheet, SFTP, Flxpoint's API, sign-in, and sending email. Every email lands in the in-app demo inbox.
 
 ## Layout
 
