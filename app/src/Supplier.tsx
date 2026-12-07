@@ -40,7 +40,6 @@ export function SupplierFlow({ supplier, update, notify, mail, openGuide }: Omit
   const [startedAt, setStartedAt] = useState<number | null>(null)
   const [finishedAt, setFinishedAt] = useState<number | null>(null)
   const [actingAs, setActingAs] = useState(supplier.contact.replace(/ \(.*\)/, ''))
-  const [, tick] = useState(0)
   const [saving, setSaving] = useState('')
   const [frequency, setFrequency] = useState('')
   const [mix, setMix] = useState<Mix | null>(null)
@@ -53,11 +52,6 @@ export function SupplierFlow({ supplier, update, notify, mail, openGuide }: Omit
   const me = { name: supplier.contact.replace(/ \(.*\)/, ''), email: supplier.email }
   const [contacts, setContacts] = useState<Contacts>({ orders: me, billing: me })
 
-  useEffect(() => {
-    if (!startedAt || finishedAt) return
-    const t = setInterval(() => tick((x) => x + 1), 1000)
-    return () => clearInterval(t)
-  }, [startedAt, finishedAt])
 
   // a short save between steps, like a real round trip to the server
   const go = (n: number, nextMix = mix) => {
@@ -73,7 +67,6 @@ export function SupplierFlow({ supplier, update, notify, mail, openGuide }: Omit
   }
 
   const elapsed = startedAt ? Math.floor(((finishedAt ?? Date.now()) - startedAt) / 1000) : 0
-  const clock = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`
   const spoken = `${Math.floor(elapsed / 60)} min ${elapsed % 60} sec`
   const flow: Flow = { supplier, actingAs, setActingAs, update, notify, mail }
   const sent = step === 6
@@ -110,10 +103,6 @@ export function SupplierFlow({ supplier, update, notify, mail, openGuide }: Omit
             })}
           </ol>
         </nav>
-        <div className="clock">
-          <b>{clock}</b>
-          <span>{finishedAt ? 'Your total time' : startedAt ? 'Your time so far' : 'Starts when you begin'}</span>
-        </div>
       </aside>
 
       <main className="main" ref={mainRef}>
