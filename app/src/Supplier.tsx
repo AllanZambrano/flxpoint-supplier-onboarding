@@ -167,7 +167,7 @@ export function SupplierFlow({ supplier, update, notify, mail, openGuide }: Omit
                   setStep(6)
                   const mins = Math.max(1, Math.round((end - (startedAt ?? end)) / 60000))
                   update(supplier.id, { step: 6, status: 'ready for review', waitingOn: 'You', path, mix: path === 'mixed' ? final ?? undefined : undefined, business: business as Business, productCount: products, minutes: mins, jobs: jobs.map(({ name, how, when }) => ({ name, how, when })), lastActivity: `Sent for review just now · took ${mins} min` })
-                  mail(sentMail({ ...supplier, business: business as Business }, mins, where.startsWith('Retail price and MAP still') ? where : undefined))
+                  mail(sentMail({ ...supplier, business: business as Business }, where.startsWith('Retail price and MAP still') ? where : undefined))
                   notify('Sent to Coastline')
                 }}>Send to Coastline</BusyButton>
               </div>
