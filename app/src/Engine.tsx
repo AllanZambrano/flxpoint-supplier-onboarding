@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { columnsToAsk, MONEY_FIELDS, type ColumnMatch } from './lib/columns'
 import { addedHeader, buildProducts, FIELDS, fileProblem, findIssues, isResolved, readFile, rowName, suggestMapping, templateCsv, type FieldKey, type Issue, type Mapping, type ParsedFile, type Product } from './lib/feed'
+import { MAX_FILL_ROWS } from './lib/fill'
 import { download, Spinner, Tip, usd } from './ui'
 
 export async function loadSample(name: string) {
@@ -175,10 +176,6 @@ export function MapAndFix({ file, fileName, required, onReady, confirmed }: { fi
   )
 }
 
-/**
- * After code matching, asks Claude about needed columns code couldn't match. High and medium answers fill the dropdown
- * (marked, with the reason); low ones only show as a "Maybe?" hint. Never blocks: the dropdowns work the whole time.
- */
 /** A mini spreadsheet for values missing from the file: the product's name plus only the missing column. */
 function FillTable({ issue, file, map, onSave }: { issue: Issue; file: ParsedFile; map: Mapping; onSave: (values: Record<number, string>) => void }) {
   const { field, rows } = issue.fill!
@@ -199,20 +196,22 @@ function FillTable({ issue, file, map, onSave }: { issue: Issue; file: ParsedFil
     return ''
   }
   const bad = rows.filter((id) => problem(id))
+  const empty = names.filter((n) => !(draft[n.id] ?? '').trim())
   const readPaste = async () => {
     setBusy(true); setMsg('')
     try {
-      const r = await fetch('/api/fill', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ field, label, rows: names.filter((n) => !(draft[n.id] ?? '').trim()), text: paste }), signal: AbortSignal.timeout(25_000) })
-      const j = await r.json()
-      if (!r.ok) throw new Error(r.status === 503 ? 'Filling in from a paste isn’t switched on here. Type them in instead.' : j.error)
+      const r = await fetch('/api/fill', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ field, label, rows: empty.slice(0, MAX_FILL_ROWS).map((n) => ({ id: n.id, name: n.name.slice(0, 200) })), text: paste }), signal: AbortSignal.timeout(25_000) })
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) throw new Error(r.status === 503 ? 'Filling in from a paste isn’t switched on here. Type them in instead.' : r.status === 413 ? j.error : 'We couldn’t read that. Type them in instead.')
       const got: { id: number; value: string }[] = j.values
       setDraft((d) => { const n = { ...d }; for (const v of got) n[v.id] = v.value; return n })
       setPasted((p) => new Set([...p, ...got.map((v) => v.id)]))
-      const left = rows.length - Object.keys(draft).filter((k) => draft[+k]?.trim()).length - got.length
+      const left = empty.length - got.length
       setMsg(got.length ? `Filled in ${got.length} from what you pasted. Check them${left > 0 ? `; ${left} still need${left === 1 ? 's' : ''} a value` : ''}.` : 'We couldn’t find any of these in what you pasted. Type them in instead.')
       setPaste(null)
     } catch (e) {
-      setMsg(e instanceof Error && e.message ? e.message : 'We couldn’t read that. Type them in instead.')
+      // Our own messages only; a timeout or a broken reply gets the plain fallback.
+      setMsg(e instanceof Error && /Type them in|too much text/i.test(e.message) ? e.message : 'We couldn’t read that. Type them in instead.')
     }
     setBusy(false)
   }
@@ -236,7 +235,7 @@ function FillTable({ issue, file, map, onSave }: { issue: Issue; file: ParsedFil
         </tbody>
       </table>
       {paste === null
-        ? <p className="small-text muted">Have them somewhere else, like an email or a list? <button className="link" onClick={() => setPaste('')}>Paste them and we’ll fill them in</button></p>
+        ? empty.length > 0 && <p className="small-text muted">Have them somewhere else, like an email or a list? <button className="link" onClick={() => setPaste('')}>Paste them and we’ll fill them in</button></p>
         : (
           <div className="stack">
             <label className="field">Paste the text with your {label === 'SKU' ? 'SKUs' : `${label.toLowerCase()}s`}<textarea rows={5} value={paste} onChange={(e) => setPaste(e.target.value)} /></label>
@@ -257,6 +256,10 @@ function FillTable({ issue, file, map, onSave }: { issue: Issue; file: ParsedFil
   )
 }
 
+/**
+ * After code matching, asks Claude about needed columns code couldn't match. High and medium answers fill the dropdown
+ * (marked, with the reason); low ones only show as a "Maybe?" hint. Never blocks: the dropdowns work the whole time.
+ */
 function useColumnHelp(file: ParsedFile, map: Mapping, setMap: (m: Mapping) => void, required: FieldKey[]) {
   const [state, setState] = useState<'idle' | 'busy' | 'done' | 'off'>('idle')
   const [asked, setAsked] = useState(0)

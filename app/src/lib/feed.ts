@@ -157,7 +157,7 @@ export function findIssues(file: ParsedFile, map: Mapping, required: FieldKey[])
       continue
     }
     const blank = sellable.filter(([r]) => !r[map[k]!]?.trim())
-    if (blank.length) issues.push({ id: `fill-${k}`, blocking: true, title: `${blank.length} ${blank.length === 1 ? 'product has' : 'products have'} no ${label}`, detail: `Add ${blank.length === 1 ? 'it' : 'them'} here, no need to upload the file again.`, rows: k === 'sku' ? [''] : blank.map(([r]) => r[map.sku ?? '']), options: [{ id: 'hide', label: 'Hide these products for now' }], fill: { field: k, rows: blank.map(([, i]) => i), column: false } })
+    if (blank.length) issues.push({ id: `fill-${k}`, blocking: true, title: `${blank.length} ${blank.length === 1 ? 'product has' : 'products have'} no ${k === 'sku' ? label : label.toLowerCase()}`, detail: `Add ${blank.length === 1 ? 'it' : 'them'} here, no need to upload the file again.`, rows: k === 'sku' ? [''] : blank.map(([r]) => r[map.sku ?? '']), options: [{ id: 'hide', label: 'Hide these products for now' }], fill: { field: k, rows: blank.map(([, i]) => i), column: false } })
   }
   const missing = required.filter((k) => !map[k] && !FILLABLE.includes(k))
   if (missing.length) {
@@ -179,7 +179,7 @@ export function findIssues(file: ParsedFile, map: Mapping, required: FieldKey[])
       id: 'qty-not-number', blocking: true,
       title: `${bad.length} quantities aren't whole numbers`,
       detail: `We found ${[...new Set(bad.map((r) => `"${r[map.qty!] || 'blank'}"`))].join(', ')}. We need a count of units you can ship. Safe option: read "50+" as 50, and treat "In Stock", "N/A", blanks and negative numbers as 0 until your next file.`,
-      rows: bad.map(sku),
+      rows: bad.map(sku).filter(Boolean),
       options: [{ id: 'safe', label: 'Use the safe option' }, { id: 'hide', label: 'Hide these products for now' }],
     })
   }
@@ -189,13 +189,13 @@ export function findIssues(file: ParsedFile, map: Mapping, required: FieldKey[])
       id: 'upc-excel', blocking: false,
       title: `Excel shortened ${bad.length} barcodes`,
       detail: `UPCs like "${bad[0][map.upc]}" were turned into scientific notation, so the real digits are lost and we can't rebuild them. Next time, format the UPC column as Text before saving. For now these products can go live without a UPC.`,
-      rows: bad.map(sku),
+      rows: bad.map(sku).filter(Boolean),
       options: [{ id: 'skip-upc', label: 'Go live without these UPCs' }, { id: 'reupload', label: "I'll fix the file and upload again" }],
     })
   }
   if (map.sku) {
     const seen = new Map<string, number>()
-    rows.forEach((r) => seen.set(sku(r), (seen.get(sku(r)) ?? 0) + 1))
+    rows.forEach((r) => { if (sku(r)) seen.set(sku(r), (seen.get(sku(r)) ?? 0) + 1) }) // blank SKUs are fill-sku's, not duplicates
     const dups = [...seen].filter(([, n]) => n > 1).map(([s]) => s)
     if (dups.length) issues.push({
       id: 'dup-sku', blocking: true,
@@ -224,7 +224,7 @@ export function findIssues(file: ParsedFile, map: Mapping, required: FieldKey[])
       id: 'map-missing', blocking: false,
       title: `${bad.length} ${bad.length === 1 ? 'product has' : 'products have'} no MAP`,
       detail: `MAP is the lowest price Coastline may advertise. ${bad.join(', ')} ${bad.length === 1 ? 'shows' : 'show'} "N/A" or nothing. Should Coastline use the retail price as the MAP, or is there no minimum for these?`,
-      rows: bad,
+      rows: bad.filter(Boolean),
       options: [{ id: 'retail', label: 'Use the retail price as MAP' }, { id: 'none', label: 'No minimum for these' }],
     })
   }
@@ -234,7 +234,7 @@ export function findIssues(file: ParsedFile, map: Mapping, required: FieldKey[])
       id: 'no-cost', blocking: true,
       title: `${bad.length} ${bad.length === 1 ? 'product has' : 'products have'} no price to us`,
       detail: `${bad.map(sku).join(', ')} ${bad.length === 1 ? 'has' : 'have'} an empty cost. Without it Coastline can't list the product.`,
-      rows: bad.map(sku),
+      rows: bad.map(sku).filter(Boolean),
       options: [{ id: 'hide', label: 'Hide until the next file' }],
     })
   }

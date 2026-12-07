@@ -81,13 +81,13 @@ export function AiReader({ source, onUse, onCancel, onCsvSample }: { source: Sou
   const use = () => onUse(rowsToCsv({
     notes: read.notes,
     rows: cells.map((c) => ({ ...c, wholesale: c.wholesale.replace(/[$\s]/g, ''), retail: c.retail.replace(/[$\s]/g, '') })),
-  }), name.replace(/\.[^.]+$/, '') + ' (read by us).csv')
+  }), name.replace(/\.[^.]+$/, '') + ' (checked).csv')
 
   return (
     <div className="card stack">
       <div className="panel-title">
         <h2>We read {cells.length} products from {source.kind === 'text' ? 'your email' : source.kind === 'pdf' ? 'your PDF' : 'your photo'}. Check them before we use them.</h2>
-        <span className="pill ai">Read from your file</span>
+        <span className="pill ai">Read for you</span>
       </div>
       <p className="small-text muted">
         We copied these from {name} without changing any prices. {read.unsure.length > 0 ? `We weren’t sure about ${read.unsure.length} highlighted cell${read.unsure.length === 1 ? '' : 's'} (listed below the table). ` : ''}Edit anything that’s wrong, then use them.

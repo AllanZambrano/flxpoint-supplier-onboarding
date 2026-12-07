@@ -44,9 +44,13 @@ Before recording: open https://coastline-onboarding.pages.dev at 1440×900 or wi
 
 > "Ridgeline exports from an old system, with column names like WHSL_PRC and CASE_PRC. Code matches what it can. Claude suggests the rest, with a reason."
 
-**Show:** the "Suggested by Claude" pills and the "Looks right" ticks.
+**Show:** the "Suggested" pills and the "Looks right" ticks.
 
 > "It picked the per-item price, not the per-case price, and said why. Because these are prices, the supplier has to tick 'Looks right'. AI never sets a price on its own."
+
+**Click:** "Use a different file" → **Use a sample file (some SKUs missing)** → the "3 products have no SKU" card → **Paste them and we'll fill them in** → **Paste a sample note** → **Fill them in** → **Save 3 SKUs**.
+
+> "Some products have no SKU. Today that's another email and another upload. Here, the supplier types them in, or pastes the message where they have them, and we fill in the table. Every value has to appear in what they pasted, so nothing is made up. And a SKU that's already used gets caught before saving."
 
 **Show:** the "Keep your stock up to date" card.
 

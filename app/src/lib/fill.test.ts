@@ -44,3 +44,16 @@ test('fill handler: bad body 400, too much text 413, no key 503', async () => {
   const ok = await handle(post(input), undefined, async (i) => checkFill(i, [{ id: 14, value: 'RD-10061' }]))
   expect(await ok.json()).toEqual({ values: [{ id: 14, value: 'RD-10061' }] })
 })
+
+test('a pasted value keeps the paste’s spelling and must be a whole code, not part of one', () => {
+  const i = { ...input, text: 'Lantern - RD-10040' }
+  expect(checkFill(i, [{ id: 8, value: 'rd-10040' }])).toEqual([{ id: 8, value: 'RD-10040' }])
+  expect(checkFill(i, [{ id: 8, value: 'RD-1004' }])).toEqual([])
+})
+
+test('blank SKUs are not reported as duplicates or listed in other issues', () => {
+  const file = readFile(sample('ridgeline-distribution_inventory-feed_missing-skus.csv'))
+  const issues = findIssues(file, suggestMapping(file.headers), REQUIRED)
+  expect(issues.find((i) => i.id === 'dup-sku')?.rows).toEqual(['RD-10031'])
+  expect(issues.filter((i) => i.id !== 'fill-sku').every((i) => !i.rows.includes(''))).toBe(true)
+})
