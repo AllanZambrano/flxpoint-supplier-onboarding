@@ -12,7 +12,7 @@ const DOCS: { code: string; name: string; dir: string; required: boolean }[] = [
   { code: '856', name: 'Ship notice (tracking)', dir: 'You send', required: true },
   { code: '810', name: 'Invoice', dir: 'You send', required: true },
   { code: '997', name: 'Functional acknowledgment', dir: 'Both', required: true },
-  { code: '870', name: 'Order status (cancellations)', dir: 'You send', required: false },
+  { code: '870', name: 'Order status, cancellations', dir: 'You send', required: false },
 ]
 
 type Reply = { code: string; label: string; state: 'wait' | 'run' | 'ok' | 'bad'; note?: string }
