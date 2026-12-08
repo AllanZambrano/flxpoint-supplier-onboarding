@@ -5,6 +5,9 @@ import type { Flow } from './Supplier'
 import { useHandoff } from './Handoff'
 import { BusyButton, Check, download, Progress, SecurityNote, Spinner, Tip } from './ui'
 
+/** EDI text that wraps only between elements (after each *), never inside a value. <wbr> keeps copy-paste exact. */
+const segments = (text: string) => text.split('*').flatMap((part, i, all) => (i < all.length - 1 ? [part, '*', <wbr key={i} />] : [part]))
+
 const DOCS: { code: string; name: string; dir: string; required: boolean }[] = [
   { code: '846', name: 'Inventory advice', dir: 'You send', required: true },
   { code: '850', name: 'Purchase order', dir: 'You receive', required: true },
@@ -99,7 +102,7 @@ export function EdiPath({ flow, onBack, onDone, withOrders = true, withTracking 
               <span aria-hidden="true">→</span>
               <div><span className="muted small-text">To</span><code>ZZ : FLXPOINT</code></div>
             </div>
-            <pre className="code small">{`ISA*00*          *00*          *${qual}*${pad15(id || 'YOURID')}*ZZ*FLXPOINT       *YYMMDD*HHMM*U*00401*000000001*0*T*>~\nGS*IB*${id || 'YOURID'}*FLXPOINT*CCYYMMDD*HHMM*1*X*${version}~`}</pre>
+            <pre className="code small edi">{segments(`ISA*00*          *00*          *${qual}*${pad15(id || 'YOURID')}*ZZ*FLXPOINT       *YYMMDD*HHMM*U*00401*000000001*0*T*>~\nGS*IB*${id || 'YOURID'}*FLXPOINT*CCYYMMDD*HHMM*1*X*${version}~`)}</pre>
             <div>
               <p style={{ fontWeight: 600, marginBottom: 8 }}>Documents you’ll trade</p>
               <div className="row">
@@ -289,7 +292,7 @@ function TestExchange({ id, first, replies, setReplies, withTracking }: { withTr
       <div className="panel-title"><h2>4. Answer a test order</h2>{done && <span className="pill ok">All {replies!.length} passed</span>}</div>
       <p className="small-text">We put test order <b>CL-TEST-850-001</b> in <code>/out</code>, marked as a test. Answer it the way you would a real one{withTracking ? '' : ' (tracking comes back the way you chose in your mix, so no 856 here)'}, then we read your replies from <code>/in</code>. Nothing ships and nothing is charged.</p>
       <button className="btn quiet small" style={{ alignSelf: 'flex-start', paddingLeft: 0 }} onClick={() => setShow850(!show850)}>{show850 ? 'Hide' : 'Show'} the test 850</button>
-      {show850 && <pre className="code small">{test850(id, first.sku, first.upc, first.cost ?? 0)}</pre>}
+      {show850 && <pre className="code small edi">{segments(test850(id, first.sku, first.upc, first.cost ?? 0))}</pre>}
 
       {replies && (
         <ul className="exchange">
