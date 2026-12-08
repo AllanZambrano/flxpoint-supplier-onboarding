@@ -637,19 +637,20 @@ ul.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 
 /* Ask a question (help bot) */
 .ask { display: grid; gap: 10px; }
-.ask-log { display: grid; gap: 8px; max-height: 320px; overflow-y: auto; }
+.ask-log { display: grid; gap: 8px; max-height: 300px; overflow-y: auto; scrollbar-width: thin; padding-right: 2px; }
 .ask-log:empty { display: none; }
-.ask-msg { max-width: 92%; padding: 8px 12px; border-radius: 12px; font-size: 13px; }
+.ask-msg { max-width: 92%; padding: 8px 11px; border-radius: 12px; font-size: 13px; line-height: 1.45; }
 .ask-msg p { margin: 0; }
-.ask-msg.user { justify-self: end; background: var(--brand-soft); color: var(--ink); }
-.ask-msg.assistant { justify-self: start; background: var(--paper); border: 1px solid var(--line-soft); color: var(--ink-2); }
-.ask-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
-.ask-actions .btn.quiet { padding-left: 0; }
+.ask-msg.user { justify-self: end; background: var(--brand); color: #fff; border-bottom-right-radius: 4px; }
+.ask-msg.assistant { justify-self: start; background: var(--paper); color: var(--ink); border-bottom-left-radius: 4px; }
+.ask-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
 .ask-wait { display: flex; gap: 8px; align-items: center; margin: 0; }
-.ask-form { display: grid; gap: 6px; }
-.ask-form p { margin: 0; }
-.ask-row { display: flex; gap: 8px; align-items: flex-end; }
-.ask-row textarea { flex: 1; min-width: 0; resize: none; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 14px; }
+.ask-examples { display: flex; flex-wrap: wrap; gap: 6px; }
+.ask-examples .chip { font-size: 12.5px; text-align: left; }
+.ask-form { display: grid; gap: 8px; }
+.ask-form textarea { width: 100%; resize: none; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; font: inherit; font-size: 14px; }
+.ask-row { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.ask-row .small-text { line-height: 1.35; }
 .ask-fab-wrap { display: none; }
 @media (max-width: 1280px) {
   .ask-fab-wrap { display: block; position: fixed; right: 16px; bottom: 16px; z-index: 40; }

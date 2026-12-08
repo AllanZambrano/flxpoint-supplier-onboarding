@@ -1,8 +1,9 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Spinner } from './ui'
 
 export type HelpContext = { step: number; stepName: string; path?: string; fields: string[]; frequency: string; handlingDays: number }
 export type AskProps = { context: HelpContext; onAskDana: (q: string) => void; onOpenGuide: (section?: string) => void }
+const EXAMPLES = ['How do I share my Google Sheet?', 'What goes in the tracking file?']
 type Msg = { role: 'user' | 'assistant'; text: string; section?: string | null; forDana?: boolean; question?: string; sent?: boolean }
 
 /** Compact help chat. Sends only the last 6 messages and the step context; the server answers from the setup guide. */
@@ -15,9 +16,11 @@ export function AskBox({ context, onAskDana, onOpenGuide }: AskProps) {
   const [lastQ, setLastQ] = useState('')
   const id = useId()
   const live = useRef<HTMLDivElement>(null)
+  // Keep the newest message in view.
+  useEffect(() => { live.current?.scrollTo({ top: live.current.scrollHeight, behavior: 'smooth' }) }, [msgs.length, busy, err])
 
-  async function send() {
-    const q = text.trim()
+  async function send(asked?: string) {
+    const q = (asked ?? text).trim()
     if (!q || busy) return
     const next: Msg[] = [...msgs, { role: 'user', text: q }]
     setMsgs(next); setText(''); setErr(null); setNoAi(false); setLastQ(q); setBusy(true)
@@ -43,7 +46,7 @@ export function AskBox({ context, onAskDana, onOpenGuide }: AskProps) {
             <p>{m.text}</p>
             {m.role === 'assistant' && (
               <div className="ask-actions">
-                {m.section && <button className="btn quiet small" onClick={() => onOpenGuide(m.section!)}>Read more</button>}
+                {m.section && <button className="link small-text" onClick={() => onOpenGuide(m.section!)}>Read the guide</button>}
                 {m.forDana && !m.sent && <button className="btn secondary small" onClick={() => ask(i, m.question!)}>Send to Dana</button>}
                 {m.sent && <span className="small-text muted">Sent to Dana. She’ll reply by email.</span>}
               </div>
@@ -54,14 +57,19 @@ export function AskBox({ context, onAskDana, onOpenGuide }: AskProps) {
         {err && <p className="err-line" role="alert">{err}</p>}
         {noAi && <button className="btn secondary small" onClick={() => { onAskDana(lastQ); setNoAi(false); setErr('Sent to Dana. She’ll reply by email.') }}>Send to Dana</button>}
       </div>
+      {!msgs.length && !busy && (
+        <div className="ask-examples">
+          {EXAMPLES.map((q) => <button key={q} type="button" className="chip" onClick={() => void send(q)}>{q}</button>)}
+        </div>
+      )}
       <form className="ask-form" onSubmit={(e) => { e.preventDefault(); void send() }}>
-        <label htmlFor={`${id}-q`} className="small-text">Ask a question about setup</label>
+        <label htmlFor={`${id}-q`} className="sr-only">Ask a question about setup</label>
+        <textarea id={`${id}-q`} rows={2} maxLength={1000} value={text} placeholder="Type your question" onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send() } }} />
         <div className="ask-row">
-          <textarea id={`${id}-q`} rows={2} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send() } }} />
+          <span className="small-text muted">Answered by an AI service (Anthropic). It doesn’t see your files.</span>
           <button className="btn small" type="submit" disabled={busy || !text.trim()}>Send</button>
         </div>
-        <p className="small-text muted">Your question is answered by an AI service (Anthropic). It doesn’t see your files.</p>
       </form>
     </div>
   )
