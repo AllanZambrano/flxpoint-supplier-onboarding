@@ -318,7 +318,7 @@ th:nth-last-child(-n+2) .tip.wide { left: auto; right: 0; }
 .edi-track { display: flex; gap: 6px; flex-wrap: wrap; }
 .edi-track span { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--muted); background: var(--line-soft); border-radius: 999px; padding: 5px 12px; }
 .edi-track span.done { background: var(--ok-soft); color: var(--ok); }
-.edi-pair { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.edi-pair { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
 .edi-pair > div { background: var(--brand-soft); border-radius: 10px; padding: 8px 14px; }
 .edi-pair span { display: block; }
 .edi-pair code { font-size: 15px; font-weight: 600; color: var(--brand-dark); }
