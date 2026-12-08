@@ -661,3 +661,17 @@ ul.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
   body:has(.ask-fab-wrap) .site-footer { padding-bottom: 76px; } /* room so the button never covers Reset demo */
 }
 @media (max-width: 640px) { .ask-sheet { right: 0; bottom: 0; width: 100vw; border-radius: 14px 14px 0 0; } }
+
+/* EDI header as labelled columns */
+.envelope { display: grid; gap: 12px; }
+.env-row p { margin: 0 0 6px; }
+.env-els { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.env-el { display: grid; gap: 3px; min-width: 44px; padding: 6px 8px; border-radius: 8px; background: var(--paper); border: 1px solid var(--line-soft); }
+.env-el code { font: 600 12.5px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); white-space: pre; }
+.env-el span { font-size: 10.5px; line-height: 1.2; color: var(--ink-2); max-width: 12ch; }
+.env-el.seg { background: var(--ink); border-color: var(--ink); }
+.env-el.seg code { color: #fff; }
+.env-el.seg span { color: #c9d0ea; }
+.env-el.yours { background: var(--brand-soft); border-color: var(--brand); }
+.env-el.yours code { color: var(--brand-dark); }
+.envelope details pre { margin-top: 8px; }

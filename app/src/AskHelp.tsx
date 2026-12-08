@@ -3,11 +3,14 @@ import { Spinner } from './ui'
 
 export type HelpContext = { step: number; stepName: string; path?: string; fields: string[]; frequency: string; handlingDays: number }
 export type AskProps = { context: HelpContext; onAskDana: (q: string) => void; onOpenGuide: (section?: string) => void }
+/** Any part of the page can ask the help chat a question: window.dispatchEvent(new CustomEvent(ASK_EVENT, { detail: { text } })). */
+export const ASK_EVENT = 'coastline:ask'
+export const askHelp = (text: string) => window.dispatchEvent(new CustomEvent(ASK_EVENT, { detail: { text } }))
 const EXAMPLES = ['How do I share my Google Sheet?', 'What goes in the tracking file?']
 type Msg = { role: 'user' | 'assistant'; text: string; section?: string | null; forDana?: boolean; question?: string; sent?: boolean }
 
 /** Compact help chat. Sends only the last 6 messages and the step context; the server answers from the setup guide. */
-export function AskBox({ context, onAskDana, onOpenGuide }: AskProps) {
+export function AskBox({ context, onAskDana, onOpenGuide, initial }: AskProps & { initial?: string }) {
   const [msgs, setMsgs] = useState<Msg[]>([])
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
@@ -18,6 +21,21 @@ export function AskBox({ context, onAskDana, onOpenGuide }: AskProps) {
   const live = useRef<HTMLDivElement>(null)
   // Keep the newest message in view.
   useEffect(() => { live.current?.scrollTo({ top: live.current.scrollHeight, behavior: 'smooth' }) }, [msgs.length, busy, err])
+  const root = useRef<HTMLDivElement>(null)
+  const sendRef = useRef<(q: string) => void>(() => {})
+  sendRef.current = (q) => void send(q)
+  const sentInitial = useRef(false)
+  useEffect(() => { if (initial && !sentInitial.current) { sentInitial.current = true; sendRef.current(initial) } }, [initial])
+  // Only the chat the person can see answers (the side panel on wide screens, the open sheet on phones).
+  useEffect(() => {
+    const f = (e: Event) => {
+      if (!root.current?.getClientRects().length) return
+      root.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+      sendRef.current(String((e as CustomEvent).detail?.text ?? ''))
+    }
+    window.addEventListener(ASK_EVENT, f)
+    return () => window.removeEventListener(ASK_EVENT, f)
+  }, [])
 
   async function send(asked?: string) {
     const q = (asked ?? text).trim()
@@ -39,7 +57,7 @@ export function AskBox({ context, onAskDana, onOpenGuide }: AskProps) {
   const ask = (i: number, q: string) => { onAskDana(q); setMsgs((m) => m.map((x, j) => (j === i ? { ...x, sent: true } : x))) }
 
   return (
-    <div className="ask">
+    <div className="ask" ref={root}>
       <div className="ask-log" ref={live} role="log" aria-live="polite">
         {msgs.map((m, i) => (
           <div key={i} className={`ask-msg ${m.role}`}>
@@ -78,12 +96,23 @@ export function AskBox({ context, onAskDana, onOpenGuide }: AskProps) {
 /** Floating button for screens too narrow to show the help panel. Opens the chat in a bottom sheet. */
 export function AskFab(props: AskProps) {
   const [open, setOpen] = useState(false)
+  const [initial, setInitial] = useState<string>()
+  const wrap = useRef<HTMLDivElement>(null)
+  // On phones the panel is hidden, so an "Ask about this" opens the sheet with the question.
+  useEffect(() => {
+    const f = (e: Event) => {
+      if (open || !wrap.current?.getClientRects().length) return
+      setInitial(String((e as CustomEvent).detail?.text ?? '')); setOpen(true)
+    }
+    window.addEventListener(ASK_EVENT, f)
+    return () => window.removeEventListener(ASK_EVENT, f)
+  }, [open])
   return (
-    <div className="ask-fab-wrap">
+    <div className="ask-fab-wrap" ref={wrap}>
       {open && (
         <div className="ask-sheet card" role="dialog" aria-label="Ask a question">
-          <div className="ask-sheet-head"><b>Ask a question</b><button className="btn quiet small" onClick={() => setOpen(false)} aria-label="Close">Close</button></div>
-          <AskBox {...props} />
+          <div className="ask-sheet-head"><b>Ask a question</b><button className="btn quiet small" onClick={() => { setOpen(false); setInitial(undefined) }} aria-label="Close">Close</button></div>
+          <AskBox {...props} initial={initial} />
         </div>
       )}
       {!open && <button className="btn ask-fab" onClick={() => setOpen(true)}>Ask a question</button>}

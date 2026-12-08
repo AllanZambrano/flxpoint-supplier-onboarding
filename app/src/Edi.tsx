@@ -3,10 +3,49 @@ import { Upload } from './Engine'
 import { CLEANUPS, cleanFile, droppedData, fix846, handled, pad15, read846, test850, type Edi846, type EdiIssue } from './lib/edi'
 import type { Flow } from './Supplier'
 import { useHandoff } from './Handoff'
+import { askHelp } from './AskHelp'
 import { BusyButton, Check, download, Progress, SecurityNote, Spinner, Tip } from './ui'
 
 /** EDI text that wraps only between elements (after each *), never inside a value. <wbr> keeps copy-paste exact. */
 const segments = (text: string) => text.split('*').flatMap((part, i, all) => (i < all.length - 1 ? [part, '*', <wbr key={i} />] : [part]))
+
+type El = [value: string, label: string, yours?: boolean]
+/** The ISA/GS header as labelled columns, one box per element, with the raw text to copy underneath. */
+function Envelope({ qual, id, version }: { qual: string; id: string; version: string }) {
+  const you = id || 'YOURID'
+  const rows: { name: string; what: string; els: El[] }[] = [
+    { name: 'ISA', what: 'The envelope: who it’s from, who it’s to, test or live', els: [
+      ['00', 'No password'], ['', 'Blank'], ['00', 'No security'], ['', 'Blank'],
+      [qual, 'Your ID type', true], [you, 'You (15 characters)', true], ['ZZ', 'Their ID type'], ['FLXPOINT', 'Flxpoint (15 characters)'],
+      ['YYMMDD', 'Date'], ['HHMM', 'Time'], ['U', 'Standard'], ['00401', 'Version'], ['000000001', 'File number, +1 each file'],
+      ['0', 'No receipt'], ['T', 'T test, P live'], ['>', 'Sub-separator'],
+    ] },
+    { name: 'GS', what: 'The group: what kind of document is inside', els: [
+      ['IB', 'Inventory (846)'], [you, 'You', true], ['FLXPOINT', 'Flxpoint'], ['CCYYMMDD', 'Date'], ['HHMM', 'Time'],
+      ['1', 'Group number'], ['X', 'X12 standard'], [version, 'Version', true],
+    ] },
+  ]
+  const raw = `ISA*00*          *00*          *${qual}*${pad15(you)}*ZZ*FLXPOINT       *YYMMDD*HHMM*U*00401*000000001*0*T*>~\nGS*IB*${you}*FLXPOINT*CCYYMMDD*HHMM*1*X*${version}~`
+  return (
+    <div className="envelope">
+      {rows.map((r) => (
+        <div key={r.name} className="env-row">
+          <p className="small-text"><b>{r.name}</b> <span className="muted">{r.what}</span></p>
+          <ol className="env-els" aria-label={`${r.name} columns`}>
+            <li className="env-el seg"><code>{r.name}</code><span>Line type</span></li>
+            {r.els.map(([v, label, yours], i) => (
+              <li key={i} className={`env-el ${yours ? 'yours' : ''}`}><code>{v || ' '}</code><span>{label}</span></li>
+            ))}
+          </ol>
+        </div>
+      ))}
+      <details className="small-text">
+        <summary>The header as text, to copy</summary>
+        <pre className="code small edi">{segments(raw)}</pre>
+      </details>
+    </div>
+  )
+}
 
 const DOCS: { code: string; name: string; dir: string; required: boolean }[] = [
   { code: '846', name: 'Inventory advice', dir: 'You send', required: true },
@@ -72,14 +111,14 @@ export function EdiPath({ flow, onBack, onDone, withOrders = true, withTracking 
       <p className="lede">Your EDI team trades standard X12 documents with Flxpoint over SFTP. We check every file the moment it lands, so problems show up here, not weeks later.</p>
 
       <div className="edi-track" aria-label="EDI setup progress">
-        {([['Your IDs', idsSaved], ['Folder', folderOk], ['Test 846', clean], ...(withOrders ? [['Test order', exchangeDone]] : []), ['Go live', liveOk]] as [string, boolean][]).map(([label, done], i) => (
+        {([['IDs and folder', folderOk], ['Test 846', clean], ...(withOrders ? [['Test order', exchangeDone]] : []), ['Go live', liveOk]] as [string, boolean][]).map(([label, done], i) => (
           <span key={label} className={done ? 'done' : ''}>{done ? <Check size={11} /> : i + 1} {label}</span>
         ))}
       </div>
 
       <div className="card stack">
         <div className="panel-title">
-          <h2>1. Your EDI IDs</h2>
+          <h2>1. Your EDI IDs and folder</h2>
           {handoff.button}
         </div>
         {handoff.notice}
@@ -97,12 +136,7 @@ export function EdiPath({ flow, onBack, onDone, withOrders = true, withTracking 
                 <select value={version} onChange={(e) => setVersion(e.target.value)} disabled={idsSaved}><option>004010VICS</option><option>004010</option></select>
               </label>
             </div>
-            <div className="edi-pair">
-              <div><span className="muted small-text">You send as</span><code>{qual} : {id || '…'}</code></div>
-              <span aria-hidden="true">→</span>
-              <div><span className="muted small-text">To</span><code>ZZ : FLXPOINT</code></div>
-            </div>
-            <pre className="code small edi">{segments(`ISA*00*          *00*          *${qual}*${pad15(id || 'YOURID')}*ZZ*FLXPOINT       *YYMMDD*HHMM*U*00401*000000001*0*T*>~\nGS*IB*${id || 'YOURID'}*FLXPOINT*CCYYMMDD*HHMM*1*X*${version}~`)}</pre>
+            <Envelope qual={qual} id={id} version={version} />
             <div>
               <p style={{ fontWeight: 600, marginBottom: 8 }}>Documents you’ll trade</p>
               <div className="row">
@@ -121,11 +155,9 @@ export function EdiPath({ flow, onBack, onDone, withOrders = true, withTracking 
             )}
           </>
         )}
-      </div>
-
       {idsSaved && (
-        <div className="card stack">
-          <div className="panel-title"><h2>2. Your EDI folder</h2>{folderOk && <span className="pill ok">Ready</span>}</div>
+        <>
+          <div className="panel-title" style={{ borderTop: '1px solid var(--line-soft)', paddingTop: 14 }}><h3>Your EDI folder</h3>{folderOk && <span className="pill ok">Ready</span>}</div>
           <p className="small-text">Flxpoint gives every EDI supplier an SFTP account with two folders. No AS2 and no VAN.</p>
           <table className="data" style={{ fontSize: 14 }}>
             <tbody>
@@ -139,12 +171,13 @@ export function EdiPath({ flow, onBack, onDone, withOrders = true, withTracking 
           <p className="small-text muted">Give every file a new name; a file with a name we’ve already read is skipped.</p>
           <SecurityNote>Only people signed in to {supplier.name}’s setup see this password, and it’s never emailed. Your EDI translator can use an SSH key instead.</SecurityNote>
           {!folderOk && <button className="btn" style={{ alignSelf: 'flex-start' }} onClick={() => setFolderOk(true)}>We’re connected</button>}
-        </div>
+        </>
       )}
+      </div>
 
       {folderOk && (
         <div className="card stack">
-          <div className="panel-title"><h2>3. Send a test 846</h2>{clean && <span className="pill ok">Passed</span>}</div>
+          <div className="panel-title"><h2>2. Send a test 846</h2>{clean && <span className="pill ok">Passed</span>}</div>
           {!file && (
             <>
               <p className="small-text">Drop a test inventory file in <code>/in</code>, or upload it here. Mark it as a test (ISA15 = T).</p>
@@ -172,6 +205,7 @@ export function EdiPath({ flow, onBack, onDone, withOrders = true, withTracking 
                         <div className="issue-head"><span className={`pill ${i.level === 'error' ? 'warn' : ''}`}>{i.level === 'error' ? 'Gets the file rejected' : 'Fix before going live'}</span><code>{i.code}</code><span className="muted small-text">line {i.line}</span></div>
                         <b>{i.title}</b>
                         <p className="small-text">{i.fix}</p>
+                        <button type="button" className="link small-text" onClick={() => askHelp(`Our test 846, line ${i.line}, ${i.code}: ${i.title} What does this mean, and how do we fix it?`)}>Ask about this</button>
                       </li>
                     ))}
                   </ul>
@@ -219,7 +253,7 @@ export function EdiPath({ flow, onBack, onDone, withOrders = true, withTracking 
 
       {clean && (!needsPricing || pricing) && exchangeDone && (
         <div className={`issue ${liveOk ? 'resolved' : 'check'}`}>
-          <div className="row" style={{ justifyContent: 'space-between' }}><h3>{withOrders ? '5. Go live together' : '4. Go live together'}</h3>{liveOk && <span className="pill ok">Confirmed</span>}</div>
+          <div className="row" style={{ justifyContent: 'space-between' }}><h3>{withOrders ? '4. Go live together' : '3. Go live together'}</h3>{liveOk && <span className="pill ok">Confirmed</span>}</div>
           <p>When Coastline approves, both sides switch ISA15 from T to P on the same day. Clear any test files out of /in first{withOrders ? ', then watch the first real order go 850 → 855 → 856 → 810' : ''}. Send an 846 at least {supplier.req.frequency.toLowerCase()}, as Coastline asked; hourly is best.{!withOrders && ' Orders and tracking go the way you chose in your mix, not by EDI.'}</p>
           {!liveOk && <button className="btn small" onClick={() => setLiveOk(true)}>Got it</button>}
         </div>
@@ -289,7 +323,7 @@ function TestExchange({ id, first, replies, setReplies, withTracking }: { withTr
 
   return (
     <div className="card stack">
-      <div className="panel-title"><h2>4. Answer a test order</h2>{done && <span className="pill ok">All {replies!.length} passed</span>}</div>
+      <div className="panel-title"><h2>3. Answer a test order</h2>{done && <span className="pill ok">All {replies!.length} passed</span>}</div>
       <p className="small-text">We put test order <b>CL-TEST-850-001</b> in <code>/out</code>, marked as a test. Answer it the way you would a real one{withTracking ? '' : ' (tracking comes back the way you chose in your mix, so no 856 here)'}, then we read your replies from <code>/in</code>. Nothing ships and nothing is charged.</p>
       <button className="btn quiet small" style={{ alignSelf: 'flex-start', paddingLeft: 0 }} onClick={() => setShow850(!show850)}>{show850 ? 'Hide' : 'Show'} the test 850</button>
       {show850 && <pre className="code small edi">{segments(test850(id, first.sku, first.upc, first.cost ?? 0))}</pre>}
